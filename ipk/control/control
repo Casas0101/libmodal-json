@@ -1,0 +1,9 @@
+Package: libmodal_json
+Version: 0.1.0
+Section: base
+Priority: optional
+Architecture: armv7a
+Depends:
+Conflicts:
+Maintainer: james@modalai.com
+Description: Helper library for handling JSON config files
