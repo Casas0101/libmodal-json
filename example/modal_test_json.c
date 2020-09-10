@@ -51,6 +51,10 @@ static int	int1;
 #define DEFAULT_DOUBLE1	3.14159
 static double	double1;
 
+// variable to hold basic float
+#define DEFAULT_FLOAT1	3.14159
+static float	float1;
+
 // reasonable maximum string length to hold simple strings that may be present
 // in a config file such as modes and names. Pick one less than a round number
 // so alocated arrays will be large enough to hold null terminator.
@@ -69,6 +73,11 @@ static int enum1;
 #define FIXED_VECTOR1_LEN	3
 static double default_fixed_vector1[] = {1.0, 2.0, 3.0};
 static double fixed_vector1[FIXED_VECTOR1_LEN];
+
+// fixed-length vector of floats
+#define FIXED_VECTOR2_LEN	4
+static float default_fixed_vector2[] = {4.0f, 5.0f, 6.0f, 7.0f};
+static float fixed_vector2[FIXED_VECTOR2_LEN];
 
 // dynamic vector will be populated up to the specified maximum length
 // need to allocate enough memory to allow for up to max length.
@@ -130,9 +139,11 @@ static void print_vars(void)
 	printf("bool1:            %d\n", bool1);
 	printf("int1:             %d\n", int1);
 	printf("double1:          %f\n", double1);
+	printf("float1:           %f\n", (double)float1);
 	printf("string1:          %s\n", string1);
 	printf("enum1:            %s\n", enum1_options[enum1]);
 	printf("fixed_vector1:   %4.1f %4.1f %4.1f\n", fixed_vector1[0], fixed_vector1[1], fixed_vector1[2]);
+	printf("fixed_vector2:   %4.1f %4.1f %4.1f %4.1f\n", (double)fixed_vector2[0], (double)fixed_vector2[1], (double)fixed_vector2[2], (double)fixed_vector2[3]);
 	printf("dynamic_vector1:");
 	for(i=0;i<dynamic_vector1_len;i++) printf(" %4.1f",dynamic_vector1[i]);
 	printf("\n");
@@ -296,9 +307,11 @@ int main(void)
 	json_fetch_bool_with_default(	parent, "bool1",	&bool1,		DEFAULT_BOOL1);
 	json_fetch_int_with_default(	parent, "int1",		&int1,		DEFAULT_INT1);
 	json_fetch_double_with_default(	parent, "double1",	&double1,	DEFAULT_DOUBLE1);
+	json_fetch_float_with_default(	parent, "float1",	&float1,	DEFAULT_FLOAT1);
 	json_fetch_string_with_default(	parent, "string1",	string1,	MAX_STRING_LEN,	DEFAULT_STRING1);
 	json_fetch_enum_with_default(	parent, "enum1",	&enum1,		enum1_options,	ENUM1_N_OPTIONS,	DEFAULT_ENUM1);
 	json_fetch_fixed_vector_with_default(parent, "fixed_vector1",	fixed_vector1,	FIXED_VECTOR1_LEN,	default_fixed_vector1);
+	json_fetch_fixed_vector_float_with_default(parent, "fixed_vector2",	fixed_vector2,	FIXED_VECTOR2_LEN,	default_fixed_vector2);
 	json_fetch_dynamic_vector_with_default(parent, "dynamic_vector1", dynamic_vector1, &dynamic_vector1_len, DYNAMIC_VECTOR1_MAX_LEN, default_dynamic_vector1, DEFAULT_DYNAMIC_VECTOR1_LEN);
 	json_fetch_fixed_matrix_with_default(parent, "matrix1", &matrix1[0][0], MATRIX1_ROWS, MATRIX1_COLS, &default_matrix1[0][0]);
 

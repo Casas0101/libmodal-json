@@ -188,6 +188,11 @@ void json_set_modified_flag(int flag);
  *       If the array in the file is missing, not the right length, or the wrong
  *       typethen this function will return -1.
  *
+ *     - fixed vector floats are the same as fixed vectors but writes the data
+ *       out to an array of single-precision floats insead of doubles. The
+ *       array must be of known length. If the array in the file is missing, not
+ *       the right length, or the wrong typethen this function will return -1.
+ *
  *     - dynamic vectors are also arrays of doubles but allow for any length
  *       from 0 to maxlen. Be sure to provide an array long enough for maxlen
  *       doubles to be written into. The actually number of doubles found in the
@@ -197,6 +202,7 @@ void json_set_modified_flag(int flag);
  *       row-major order to the beginning of contiguous memory. See the example
  *       program.
  *
+
  * Each of these functions sets the parse error flag to 1 if a problem in
  * encountered such as a missing value, entry is of the wrong type, or a fixed
  * vector/matrix is the wrong size. They all return 0 on success or -1 on
@@ -205,9 +211,11 @@ void json_set_modified_flag(int flag);
 int json_fetch_bool(cJSON* obj, const char* name, int* val);
 int json_fetch_int(cJSON* obj, const char* name, int* val);
 int json_fetch_double(cJSON* obj, const char* name, double* val);
+int json_fetch_float(cJSON* obj, const char* name, float* val);
 int json_fetch_string(cJSON* obj, const char* name, char* val, unsigned int maxlen);
 int json_fetch_enum(cJSON* obj, const char* name, int* val, const char** options, int n_options);
 int json_fetch_fixed_vector(cJSON* obj, const char* name, double* val, int len);
+int json_fetch_fixed_vector_float(cJSON* obj, const char* name, float* val, int len);
 int json_fetch_dynamic_vector(cJSON* obj, const char* name, double* val, int* len, int maxlen);
 int json_fetch_fixed_matrix(cJSON* obj, const char* name, double* val, int rows, int cols);
 
@@ -234,9 +242,11 @@ int json_fetch_fixed_matrix(cJSON* obj, const char* name, double* val, int rows,
 int json_fetch_bool_with_default(cJSON* obj, const char* name, int* val, int default_val);
 int json_fetch_int_with_default(cJSON* obj, const char* name, int* val, int default_val);
 int json_fetch_double_with_default(cJSON* obj, const char* name, double* val, double default_val);
+int json_fetch_float_with_default(cJSON* obj, const char* name, float* val, float default_val);
 int json_fetch_string_with_default(cJSON* obj, const char* name, char* val, unsigned int maxlen, const char* default_val);
 int json_fetch_enum_with_default(cJSON* obj, const char* name, int* val, const char** options, int n_options, int default_val);
 int json_fetch_fixed_vector_with_default(cJSON* obj, const char* name, double* val, int len, double* default_val);
+int json_fetch_fixed_vector_float_with_default(cJSON* obj, const char* name, float* val, int len, float* default_val);
 int json_fetch_dynamic_vector_with_default(cJSON* obj, const char* name, double* val, int* len, int maxlen, double* default_val, int default_len);
 int json_fetch_fixed_matrix_with_default(cJSON* obj, const char* name, double* val, int rows, int cols, double* default_val);
 

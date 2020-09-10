@@ -371,6 +371,47 @@ int json_fetch_double_with_default(cJSON* obj, const char* name, double* val, do
 }
 
 
+int json_fetch_float(cJSON* obj, const char* name, float* val)
+{
+	cJSON* item;
+	// The user can provide the cjson pointer to the exact item to be fetched or
+	// to an object that contains the item by name. Make the choice here:
+	if(name==NULL) item = obj;	// look at the current cjson object itself
+	else{						// otherwise look for the item by name
+		item = cJSON_GetObjectItem(obj, name);
+		if(item==NULL){
+			fprintf(stderr, "ERROR: object missing %s\n", name);
+			parse_error_flag = 1;
+			return -1;
+		}
+	}
+
+	if(!cJSON_IsNumber(item)){
+		fprintf(stderr, "ERROR: parsing json object: %s, should be a double\n", name);
+		parse_error_flag = 1;
+		return -1;
+	}
+	*val = (float)item->valuedouble;
+	return 0;
+}
+
+
+int json_fetch_float_with_default(cJSON* obj, const char* name, float* val, float default_val)
+{
+	cJSON* item = cJSON_GetObjectItem(obj, name);
+	if(item==NULL){
+		item = cJSON_AddNumberToObject(obj, name, default_val);
+		if(item==NULL){
+			fprintf(stderr, "ERROR: could not add %s to JSON object\n", name);
+			parse_error_flag = 1;
+			return -1;
+		}
+		modified_flag = 1;
+	}
+	return json_fetch_float(item, NULL, val);
+}
+
+
 int json_fetch_string(cJSON* obj, const char* name, char* val, unsigned int maxlen)
 {
 	cJSON* item;
@@ -522,6 +563,58 @@ int json_fetch_fixed_vector_with_default(cJSON* obj, const char* name, double* v
 		modified_flag = 1;
 	}
 	json_fetch_fixed_vector(item, NULL, val, len);
+	return 0;
+}
+
+
+int json_fetch_fixed_vector_float(cJSON* obj, const char* name, float* val, int len)
+{
+	cJSON* item;
+	// The user can provide the cjson pointer to the exact item to be fetched or
+	// to an object that contains the item by name. Make the choice here:
+	if(name==NULL) item = obj;	// look at the current cjson object itself
+	else{						// otherwise look for the item by name
+		item = cJSON_GetObjectItem(obj, name);
+		if(item==NULL){
+			fprintf(stderr, "ERROR: object missing %s\n", name);
+			parse_error_flag = 1;
+			return -1;
+		}
+	}
+
+	if(!cJSON_IsArray(item)){
+		fprintf(stderr, "ERROR: parsing json object: %s should be an array\n", name);
+		parse_error_flag = 1;
+		return -1;
+	}
+	else if(cJSON_GetArraySize(item)!=len){
+		fprintf(stderr, "ERROR: parsing json object: %s expected array length %d\n", name, len);
+		parse_error_flag = 1;
+		return -1;
+	}
+	else{
+		for(int i=0; i<len; i++){
+			val[i] = (float)cJSON_GetArrayItem(item, i)->valuedouble;
+		}
+	}
+	return 0;
+}
+
+
+int json_fetch_fixed_vector_float_with_default(cJSON* obj, const char* name, float* val, int len, float* default_val)
+{
+	cJSON* item = cJSON_GetObjectItem(obj, name);
+	if(item==NULL){
+		item = cJSON_CreateFloatArray(default_val, len);
+		if(item==NULL){
+			fprintf(stderr, "ERROR: could not add %s to JSON object\n", name);
+			parse_error_flag = 1;
+			return -1;
+		}
+		cJSON_AddItemToObject(obj, name, item);
+		modified_flag = 1;
+	}
+	json_fetch_fixed_vector_float(item, NULL, val, len);
 	return 0;
 }
 
