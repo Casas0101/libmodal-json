@@ -48,6 +48,11 @@ int modified_flag = 0;
 
 int json_make_empty_file_if_missing(const char* path)
 {
+	return json_make_empty_file_with_header_if_missing(path, NULL);
+}
+
+int json_make_empty_file_with_header_if_missing(const char* path, const char* header)
+{
 	// return if file exists
 	if(access(path, F_OK) != -1){
 		return 0;
@@ -59,7 +64,7 @@ int json_make_empty_file_if_missing(const char* path)
 		fprintf(stderr, "ERROR: in %s, failed to make new cJSON object\n", __FUNCTION__);
 		return -1;
 	}
-	if(json_write_to_file(path, new_json)){
+	if(json_write_to_file_with_header(path, new_json, header)){
 		fprintf(stderr, "ERROR: in %s, failed to write to disk\n", __FUNCTION__);
 		return -1;
 	}
@@ -108,6 +113,8 @@ cJSON* json_read_file(const char* path)
 	fseek(fd,0,SEEK_SET);
 	fread(data,1,len,fd);
 	fclose(fd);
+	// minify to remove comments and stray characters
+	cJSON_Minify(data);
 	// parse into cJSON linked list
 	new_json = cJSON_ParseWithLength(data,len);
 	free(data);
@@ -158,6 +165,12 @@ static int _mkdir(const char *dir)
 
 int json_write_to_file(const char* path, cJSON* obj)
 {
+	return json_write_to_file_with_header(path, obj, NULL);
+}
+
+
+int json_write_to_file_with_header(const char* path, cJSON* obj, const char* header)
+{
 	// sanity checks
 	if(obj==NULL){
 		fprintf(stderr, "ERROR: in %s, received NULL pointer\n", __FUNCTION__);
@@ -185,9 +198,18 @@ int json_write_to_file(const char* path, cJSON* obj)
 		return -1;
 	}
 
+	// write header to disk if it exists
+	if(header!=NULL && fputs(header,fd)<0){
+		fprintf(stderr, "ERROR: in %s writing header to file\n", __FUNCTION__);
+		perror("");
+		free(new_string);
+		fclose(fd);
+		return -1;
+	}
+
 	// write to disk
 	if(fputs(new_string,fd)<0){
-		fprintf(stderr, "ERROR: in %s writing to file\n", __FUNCTION__);
+		fprintf(stderr, "ERROR: in %s writing json string to file\n", __FUNCTION__);
 		perror("");
 		free(new_string);
 		fclose(fd);

@@ -59,7 +59,9 @@ extern "C" {
  *
  *             Use this in cases where a program may run before a config file
  *             has been made and you wish the program to populate the config
- *             file with default values itself on the first run.
+ *             file with default values itself on the first run. The empty json
+ *             file simple consists of open and closed curly braces {} which is
+ *             the minimum viable json syntax.
  *
  * @param[in]  path  The absolute file path
  *
@@ -67,6 +69,23 @@ extern "C" {
  *             created, -1 on failure.
  */
 int json_make_empty_file_if_missing(const char* path);
+
+
+/**
+ * @brief      same as json_make_empty_file_if_missing() but can optionally
+ *             write a header before the empty curly braces.
+ *
+ *             The header must be a valid comment for it to be parsed back.
+ *             Valid comments are the same as C and can be single or multi-line
+ *             C comments. The header string should end in '\n'
+ *
+ * @param[in]  path    The absolute file path
+ * @param[in]  header  The header as a valid comment string ending in '\n'
+ *
+ * @return     0 if file already existed, 1 if a new file was successfully
+ *             created, -1 on failure.
+ */
+int json_make_empty_file_with_header_if_missing(const char* path, const char* header);
 
 
 /**
@@ -94,6 +113,24 @@ cJSON* json_read_file(const char* path);
  * @return     0 on success, -1 on failure
  */
 int json_write_to_file(const char* path, cJSON* json);
+
+
+/**
+ * @brief      same as json_write_to_file() but can optionally write a header
+ *             before the json data.
+ *
+ *             The header must be a valid comment for it to be parsed back.
+ *             Valid comments are the same as C and can be single or multi-line
+ *             C comments. The header string should end in '\n'
+ *
+ * @param[in]  path    The absolute file path
+ * @param      obj     The object
+ * @param[in]  header  The header
+ * @param      json  The json object to write
+ *
+ * @return     0 on success, -1 on failure
+ */
+int json_write_to_file_with_header(const char* path, cJSON* obj, const char* header);
 
 
 /**

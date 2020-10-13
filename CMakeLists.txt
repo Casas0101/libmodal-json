@@ -7,3 +7,4 @@ set(CMAKE_C_FLAGS "-std=gnu99 -Wall -Wextra -Wuninitialized \
 
 add_subdirectory (library)
 add_subdirectory (example)
+add_subdirectory (readers)
