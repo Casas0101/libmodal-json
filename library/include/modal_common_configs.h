@@ -248,6 +248,16 @@ int find_camera_cal_in_array(const char* name, camera_cal_t* out, camera_cal_t* 
  * calibrated entry may both be present for the relation between an imu and
  * camera. It is up to the calling process to decide which entry they want to
  * use.
+ *
+ * The rotation is populated in both rotation matrix and tait-bryan format. The
+ * user may populate either field in the config file and the read function will
+ * automatically populate the other field. Note that the Tait-Bryan angle is in
+ * the intrinsic XYZ sequency (Roll, then pitch, then yaw) for ease of use when
+ * doing camera-IMU extrinsic relations in the field. This is not the same order
+ * as the aerospace yaw-pitch-roll (ZYX) sequence.
+ *
+ * The following online rotation calculator is useful for experimenting with
+ * rotation sequences: https://www.andre-gaschler.com/rotationconverter/
  */
 typedef struct extrinsic_t{
 	char parent_name[64];			///< parent frame name, e.g. "imu0"
@@ -255,6 +265,7 @@ typedef struct extrinsic_t{
 	int is_default;					///< flag to indicate if this is default (1) or custom (0)
 	double T_child_wrt_parent[3];	///< translation vector, eg location of camera wrt imu frame
 	double R_child_to_parent[3][3];	///< rotation matrix, eg from imu to camera frame
+	double RPY_parent_to_child[3]	///< intrinsic Tait-Bryan angles in XYZ (Roll Pitch Yaw) sequence
 } extrinsic_t;
 
 
