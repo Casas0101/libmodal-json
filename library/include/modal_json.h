@@ -233,7 +233,7 @@ void json_set_modified_flag(int flag);
  *     - dynamic vectors are also arrays of doubles but allow for any length
  *       from 0 to maxlen. Be sure to provide an array long enough for maxlen
  *       doubles to be written into. The actually number of doubles found in the
- *       array is written out to len.
+ *       array is written out to len if len!=NULL
  *
  *     - fixed matrices are arrays of arrays of doubles and are written out in
  *       row-major order to the beginning of contiguous memory. See the example

@@ -161,7 +161,6 @@ typedef enum distortion_model_t{
 } distortion_model_t;
 
 
-
 /**
  * Struct to contain all data for a single camera calibration.
  * A single calibration file may contain multiple calibrations for the same cam!
@@ -211,14 +210,14 @@ int read_camera_cal_file(const char* path, camera_cal_t* t, int* n_cams, int max
  *             returned. If no non-default calibrations exist then a default one
  *             will be returned if it exists.
  *
- * @param[in]  name  The camera name, e.g. "tracking0"
- * @param      out   pointer to user's camera_cal_t struct to write out to
- * @param      t     array of camera_cal_t structs to search through
- * @param[in]  n     number of calibrations in array t
+ * @param[in]  name   The camera name, e.g. "tracking0"
+ * @param[in]  array  array of camera_cal_t structs to search through
+ * @param[in]  n      number of calibrations in array
+ * @param[out] out    pointer to user's camera_cal_t struct to write out to
  *
  * @return     0 on success, -1 on failure
  */
-int find_camera_cal_in_array(const char* name, camera_cal_t* out, camera_cal_t* t, int n);
+int find_camera_cal_in_array(const char* name, camera_cal_t* array, int n, camera_cal_t* out);
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -265,7 +264,7 @@ typedef struct extrinsic_t{
 	int is_default;					///< flag to indicate if this is default (1) or custom (0)
 	double T_child_wrt_parent[3];	///< translation vector, eg location of camera wrt imu frame
 	double R_child_to_parent[3][3];	///< rotation matrix, eg from imu to camera frame
-	double RPY_parent_to_child[3]	///< intrinsic Tait-Bryan angles in XYZ (Roll Pitch Yaw) sequence
+	double tait_bryan_RPY_deg[3];	///< intrinsic Tait-Bryan angles in XYZ (Roll Pitch Yaw) sequence in degrees
 } extrinsic_t;
 
 
@@ -311,3 +310,59 @@ int read_extrinsic_conf_file(const char* path, extrinsic_t* t, int* n_confs, int
  * @return     0 on success, -1 on failure
  */
 int find_extrinsic_in_array(const char* parent, const char* child, extrinsic_t* out, extrinsic_t* t, int n);
+
+
+/**
+ * @brief      Convert a rotation matric to a Tait-Bryan intrinsic XYZ (Roll
+ *             Pitch Yaw) rotation sequence in degrees
+ *
+ *             Unlike the rc_math library which consistently uses the more
+ *             common aerospace-standard ZYX Tait-Bryan rotation sequence in
+ *             radians, this function uses the XYZ Tait-Bryan rotation sequence
+ *             in degrees. The reason for this is that a primary use for the
+ *             extrinsics config file is setting the IMU-to-Camera extrinsic
+ *             relation which is most easily done in the field by observation in
+ *             units of degrees instead of radians. Also, since the camera Z
+ *             axis points out the lens, it is helpful for the last step in the
+ *             rotation sequence to rotate the camera about its lens after
+ *             getting rotating it to point in the right direction by Roll and
+ *             Pitch.
+ *
+ *             Note that a rotation sequence that intrinsically rotates a
+ *             coordinate frame A to align with coordinate frame B will convert
+ *             to a rotation matrix that rotates a vector from being represented
+ *             in frame B to frame A.
+ *
+ * @param[in]  R     Rotation Matrix
+ * @param[out] tb    resulting Tait-Bryan intrinsic XYZ (Roll Pitch Yaw)
+ *                   rotation sequence in degrees
+ */
+void rotation_matrix_to_tait_bryan_xyz_degrees(double R[3][3], double tb[3]);
+
+
+/**
+ * @brief      convert Tait-Bryan intrinsic XYZ (Roll Pitch Yaw) rotation
+ *             sequence in degrees to a rotation matrix
+ *
+ *             Unlike the rc_math library which consistently uses the more
+ *             common aerospace-standard ZYX Tait-Bryan rotation sequence in
+ *             radians, this function uses the XYZ Tait-Bryan rotation sequence
+ *             in degrees. The reason for this is that a primary use for the
+ *             extrinsics config file is setting the IMU-to-Camera extrinsic
+ *             relation which is most easily done in the field by observation in
+ *             units of degrees instead of radians. Also, since the camera Z
+ *             axis points out the lens, it is helpful for the last step in the
+ *             rotation sequence to rotate the camera about its lens after
+ *             getting rotating it to point in the right direction by Roll and
+ *             Pitch.
+ *
+ *             Note that a rotation sequence that intrinsically rotates a
+ *             coordinate frame A to align with coordinate frame B will convert
+ *             to a rotation matrix that rotates a vector from being represented
+ *             in frame B to frame A.
+ *
+ * @param[in]  tb    tait-bryan intrinsic XYZ (Roll Pitch Yaw) rotation sequence
+ * @param[out] R     Resulting rotation matrix
+ */
+void tait_bryan_xyz_degrees_to_rotation_matrix(double tb[3], double R[3][3]);
+

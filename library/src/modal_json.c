@@ -661,15 +661,16 @@ int json_fetch_dynamic_vector(cJSON* obj, const char* name, double* val, int* le
 		parse_error_flag = 1;
 		return -1;
 	}
-	*len = cJSON_GetArraySize(item);
-	if(*len>maxlen){
+	int n = cJSON_GetArraySize(item);
+	if(n>maxlen){
 		fprintf(stderr, "ERROR: parsing json object: %s array exceeds maximum length of %d\n", name, maxlen);
 		parse_error_flag = 1;
 		return -1;
 	}
-	for(int i=0; i<*len; i++){
+	for(int i=0; i<n; i++){
 		val[i]=cJSON_GetArrayItem(item, i)->valuedouble;
 	}
+	if(len!=NULL) *len = n;
 	return 0;
 }
 
