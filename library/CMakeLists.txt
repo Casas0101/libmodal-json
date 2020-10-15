@@ -8,7 +8,7 @@ add_library(${LIBNAME} SHARED ${all_src_files})
 target_include_directories(${LIBNAME} PUBLIC include )
 file(GLOB LIB_HEADERS include/*.h)
 set_target_properties(${LIBNAME} PROPERTIES PUBLIC_HEADER "${LIB_HEADERS}")
-
+target_link_libraries(${LIBNAME} LINK_PUBLIC m)
 
 install(
 	TARGETS ${LIBNAME}

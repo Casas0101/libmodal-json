@@ -216,6 +216,9 @@ int json_write_to_file_with_header(const char* path, cJSON* obj, const char* hea
 		return -1;
 	}
 
+	// put a terminating newline char
+	fputs("\n",fd);
+
 	// free memory and close
 	free(new_string);
 	fclose(fd);

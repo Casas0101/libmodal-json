@@ -77,6 +77,7 @@ typedef struct apriltag_conf_t{
 	int tag_id;						///< ID of the tag
 	char name[64];					///< apriltag name, e.g. "landing pad"
 	location_t location;			///< location type: fixed, static, or dynamic
+	double size_m;					///< tag size in meters, length of one edge
 	double T_tag_wrt_fixed[3];		///< translation vector
 	double R_tag_to_fixed[3][3];	///< rotation matrix
 } apriltag_conf_t;
@@ -86,23 +87,23 @@ typedef struct apriltag_conf_t{
 /**
  * @brief      print out an array of apriltag configuration structs
  *
- * @param      t       pointer to conf struct array
- * @param[in]  n_tags  number of tags to print
+ * @param      t     pointer to conf struct array
+ * @param[in]  n     number of tags to print
  */
-void print_apriltag_config(apriltag_conf_t* t, int n_tags);
+void print_apriltag_config(apriltag_conf_t* t, int n);
 
 
 /**
  * @brief      Reads an apriltag configuration file.
  *
- * @param[in]  path    file path, usually APRILTAG_CONFIG_PATH
- * @param      t       pointer to array of config structs to write out to
- * @param      n_tags  pointer to write out number of tags parsed from the file
- * @param[in]  max_t   The maximum number of tags that array t can hold
+ * @param[in]  path   file path, usually APRILTAG_CONFIG_PATH
+ * @param      t      pointer to array of config structs to write out to
+ * @param      n      pointer to write out number of tags parsed from the file
+ * @param[in]  max_t  The maximum number of tags that array t can hold
  *
  * @return     0 on success, -1 on failure
  */
-int read_apriltag_config_file(const char* path, apriltag_conf_t* t, int* n_tags, int max_t);
+int read_apriltag_config_file(const char* path, apriltag_conf_t* t, int* n, int max_t);
 
 
 
@@ -123,7 +124,7 @@ int read_apriltag_config_file(const char* path, apriltag_conf_t* t, int* n_tags,
  * own limit if you want, both functions here allow setting max through
  * arguments.
  */
-#define MAX_CAMERA_CALS_IN_CONFIG 8
+#define MAX_CAMERA_CALS_IN_CONFIG 16
 
 /**
  * A lens can be calibrated with the follow models
@@ -163,12 +164,11 @@ typedef enum distortion_model_t{
 
 /**
  * Struct to contain all data for a single camera calibration.
- * A single calibration file may contain multiple calibrations for the same cam!
- *
+ * A single calibration file may contain multiple calibrations for the same
+ * camera to support multiple models if desired.
  */
 typedef struct camera_cal_t{
-	char name[64];				///< camera name, e.g. "tracking0" "stereo_left0" "stereo_right_0"
-	int is_default;				///< flag to indicate if this calibration is default (1) or custom (0)
+	char name[64];				///< camera name, e.g. "tracking0" "stereo0_l" "stereo0_r"
 	int width_pixels;			///< resolution width used for this calibration
 	int height_pixels;			///< resolution height used for this calibration
 	double focal_length[2];		///< focal length in xy in pixels
@@ -190,34 +190,36 @@ void print_camera_cal(camera_cal_t* t, int n);
 /**
  * @brief      Reads a camera calibration file.
  *
- * @param[in]  path    file path, usually CAMERA_CAL_PATH
- * @param      t       pointer to array of camera_cal_t structs to write out to
- * @param      n_tags  pointer to write out number of calibrations parsed from the file
- * @param[in]  max_t   The maximum number of calibrations that array t can hold
+ * @param[in]  path   file path, usually CAMERA_CAL_PATH
+ * @param      t      pointer to array of camera_cal_t structs to write out to
+ * @param      n      pointer to write out number of calibrations parsed from
+ *                    the file
+ * @param[in]  max_t  The maximum number of calibrations that array t can hold
  *
  * @return     0 on success, -1 on failure
  */
-int read_camera_cal_file(const char* path, camera_cal_t* t, int* n_cams, int max_t);
+int read_camera_cal_file(const char* path, camera_cal_t* t, int* n, int max_t);
 
 
 /**
- * @brief      Finds a camera calibration with specified camera name in an array
- *             of camera calibrations.
+ * @brief      Finds a camera calibration with specified camera name and
+ *             distortion model in an array of camera calibrations.
  *
  *             This is used to grab the camera calibration that you want after
  *             loading everything from a file. If multiple calibrations exist
- *             with the desired name then the first non-default one will be
- *             returned. If no non-default calibrations exist then a default one
- *             will be returned if it exists.
+ *             with the desired name and model then the first one will be
+ *             returned.
  *
  * @param[in]  name   The camera name, e.g. "tracking0"
+ * @param[in]  model  The desired model
  * @param[in]  array  array of camera_cal_t structs to search through
  * @param[in]  n      number of calibrations in array
  * @param[out] out    pointer to user's camera_cal_t struct to write out to
  *
  * @return     0 on success, -1 on failure
  */
-int find_camera_cal_in_array(const char* name, camera_cal_t* array, int n, camera_cal_t* out);
+int find_camera_cal_in_array(const char* name, distortion_model_t model, \
+								camera_cal_t* array, int n, camera_cal_t* out);
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -236,35 +238,56 @@ int find_camera_cal_in_array(const char* name, camera_cal_t* array, int n, camer
  * own limit if you want, both functions here allow setting max through
  * arguments.
  */
-#define MAX_EXTRINSICS_IN_CONFIG 16
+#define MAX_EXTRINSICS_IN_CONFIG 32
 
 
 /**
- * struct to contain all data from each single entry in config file
+ * This configuration file serves to describe the static relations (translation
+ * and rotation) between sensors and bodies on a drone. Mostly importantly it
+ * configures the camera-IMU extrinsic relation for use by VIO. However, the
+ * user may expand this file to store many more relations if they wish. By
+ * consolidating these relations in one file, multiple processes that need this
+ * data can all be configured by this one configuration file. Also, copies of
+ * this file may be saved which describe particular drone platforms. The
+ * defaults describe the VOXL M500 drone reference platform.
  *
- * There may be multiple extrinsic entries in a single config file, and multiple
- * entries with the same parent and child. For example a default and custom
- * calibrated entry may both be present for the relation between an imu and
- * camera. It is up to the calling process to decide which entry they want to
- * use.
+ * The file is constructed as an array of multiple extrinsic entries, each
+ * describing the relation from one parent to one child. Nothing stops you from
+ * having duplicates but this is not advised.
  *
- * The rotation is populated in both rotation matrix and tait-bryan format. The
- * user may populate either field in the config file and the read function will
- * automatically populate the other field. Note that the Tait-Bryan angle is in
- * the intrinsic XYZ sequency (Roll, then pitch, then yaw) for ease of use when
- * doing camera-IMU extrinsic relations in the field. This is not the same order
- * as the aerospace yaw-pitch-roll (ZYX) sequence.
+ * The rotation is stored in the file as a Tait-Bryan rotation sequence in
+ * intrinsic XYZ order in units of degrees. This corresponds to the parent
+ * rolling about its X axis, followed by pitching about its new Y axis, and
+ * finally yawing around its new Z axis to end up aligned with the child
+ * coordinate frame.
+ *
+ * The helper read function will read out and populate the associated data
+ * struct in both Tait-Bryan and rotation matrix format so the calling process
+ * can use either. Helper functions are provided to convert back and forth
+ * between the two rotation formats.
+ *
+ * Note that we elect to use the intrinsic XYZ rotation in units of degrees for
+ * ease of use when doing camera-IMU extrinsic relations in the field. This is
+ * not the same order as the aerospace yaw-pitch-roll (ZYX) sequence as used by
+ * the rc_math library. However, since the camera Z axis points out the lens, it
+ * is helpful for the last step in the rotation sequence to rotate the camera
+ * about its lens after first rotating the IMU's coordinate frame to point in
+ * the right direction by Roll and Pitch.
  *
  * The following online rotation calculator is useful for experimenting with
  * rotation sequences: https://www.andre-gaschler.com/rotationconverter/
+ *
+ * The Translation vector should represent the center of the child coordinate
+ * frame with respect to the parent coordinate frame in units of meters.
+ *
+ * The parent and child name strings should not be longer than 63 characters.
  */
 typedef struct extrinsic_t{
-	char parent_name[64];			///< parent frame name, e.g. "imu0"
-	char child_name[64];			///< child name, e.g. "tracking0" (camera)
-	int is_default;					///< flag to indicate if this is default (1) or custom (0)
+	char parent[64];			///< parent frame name, e.g. "imu0"
+	char child[64];			///< child name, e.g. "tracking0" (camera)
 	double T_child_wrt_parent[3];	///< translation vector, eg location of camera wrt imu frame
+	double RPY_parent_to_child_deg[3];	///< intrinsic Tait-Bryan angles in XYZ (Roll Pitch Yaw) sequence in degrees
 	double R_child_to_parent[3][3];	///< rotation matrix, eg from imu to camera frame
-	double tait_bryan_RPY_deg[3];	///< intrinsic Tait-Bryan angles in XYZ (Roll Pitch Yaw) sequence in degrees
 } extrinsic_t;
 
 
@@ -280,14 +303,14 @@ void print_extrinsic_conf(extrinsic_t* t, int n);
 /**
  * @brief      Reads an extrinsic configuration file.
  *
- * @param[in]  path    file path, usually EXTRINSICS_PATH
- * @param      t       pointer to array of config structs to write out to
- * @param      n_tags  pointer to write out number of tags parsed from the file
- * @param[in]  max_t   The maximum number of extrinsic structs that array t can hold
+ * @param[in]  path   file path, usually EXTRINSICS_PATH
+ * @param      t      pointer to array of config structs to write out to
+ * @param      n      pointer to write out number of tags parsed from the file
+ * @param[in]  max_t  The maximum number of structs that array t can hold
  *
  * @return     0 on success, -1 on failure
  */
-int read_extrinsic_conf_file(const char* path, extrinsic_t* t, int* n_confs, int max_t);
+int read_extrinsic_conf_file(const char* path, extrinsic_t* t, int* n, int max_t);
 
 
 /**
@@ -297,19 +320,17 @@ int read_extrinsic_conf_file(const char* path, extrinsic_t* t, int* n_confs, int
  *             This is used to grab the extrinsic configuration that you want
  *             after loading everything from a file. If multiple extrinsic
  *             configurations exist with the desired parent and child then the
- *             first non-default one will be returned. If no non-default
- *             configurations exist then a default one will be returned if it
- *             exists.
+ *             first one will be returned.
  *
  * @param[in]  parent  The parent frame, e.g. "imu0"
  * @param[in]  child   The child frame, e.g. "tracking0" camera
- * @param      out     pointer to user's extrinsic_t struct to write out to
  * @param      t       array of extrinsic_t structs to search through
  * @param[in]  n       number of structs in array t
+ * @param      out     pointer to user's extrinsic_t struct to write out to
  *
  * @return     0 on success, -1 on failure
  */
-int find_extrinsic_in_array(const char* parent, const char* child, extrinsic_t* out, extrinsic_t* t, int n);
+int find_extrinsic_in_array(const char* parent, const char* child, extrinsic_t* t, int n, extrinsic_t* out);
 
 
 /**

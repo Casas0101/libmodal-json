@@ -31,6 +31,8 @@
  * POSSIBILITY OF SUCH DAMAGE.
  ******************************************************************************/
 
+#include <stdio.h>
+#include <math.h>
 
 #include <modal_json.h>
 #include <modal_common_configs.h>
@@ -67,18 +69,17 @@
 
 
 
-void print_apriltag_config(apriltag_conf_t* t, int n_tags)
+void print_apriltag_config(apriltag_conf_t* t, int n)
 {
 	int i,j;
 	const char* loc_strings[] = LOCATION_T_STRINGS;
 
-	printf("%d apriltags:\n", n_tags);
-
-	for(i=0; i<n_tags; i++){
+	for(i=0; i<n; i++){
 		printf("#%d:\n",i);
 		printf("    tag id:          %d\n", t[i].tag_id);
 		printf("    name:            %s\n", t[i].name);
 		printf("    location:        %s\n", loc_strings[t[i].location]);
+		printf("    size_m:          %7.3f\n", t[i].size_m);
 		printf("    T_tag_wrt_fixed:");
 		for(j=0;j<3;j++) printf("%4.1f ",t[i].T_tag_wrt_fixed[j]);
 		printf("\n    R_tag_to_fixed: ");
@@ -93,10 +94,10 @@ void print_apriltag_config(apriltag_conf_t* t, int n_tags)
 }
 
 
-int read_apriltag_config_file(const char* path, apriltag_conf_t* t, int* n_tags, int max_t)
+int read_apriltag_config_file(const char* path, apriltag_conf_t* t, int* n, int max_t)
 {
 	// vars and defaults
-	int i, n;
+	int i, m;
 	double default_T[3]    = { 0,  0,  0};
 	double default_R[3][3] ={{ 0, -1,  0}, \
 							 { 1,  0,  0}, \
@@ -106,7 +107,7 @@ int read_apriltag_config_file(const char* path, apriltag_conf_t* t, int* n_tags,
 
 
 	//sanity checks
-	if(t==NULL || n_tags==NULL){
+	if(t==NULL || n==NULL){
 		fprintf(stderr, "ERROR in %s, received NULL pointer\n", __FUNCTION__);
 		return -1;
 	}
@@ -125,27 +126,28 @@ int read_apriltag_config_file(const char* path, apriltag_conf_t* t, int* n_tags,
 	if(parent==NULL) return -1;
 
 	// file structure is just one big array of apriltag config structures
-	cJSON* apriltag_json = json_fetch_array_and_add_if_missing(parent, "apriltags", &n);
-	if(n > max_t){
-		fprintf(stderr, "ERROR found %d apriltags in file but maximum number of tags is set to %d\n", n, max_t);
+	cJSON* apriltag_json = json_fetch_array_and_add_if_missing(parent, "apriltags", &m);
+	if(m > max_t){
+		fprintf(stderr, "ERROR found %d apriltags in file but maximum number of tags is set to %d\n", m, max_t);
 		return -1;
 	}
 
 	// Empty file found, so add two new empty objects to the array.
 	// Defaults will be added by json_fetch_xxx helpers next
-	if(n == 0){
+	if(m == 0){
 		cJSON_AddItemToArray(apriltag_json, cJSON_CreateObject());
 		cJSON_AddItemToArray(apriltag_json, cJSON_CreateObject());
-		n = 2;
+		m = 2;
 		json_set_modified_flag(1); // log that we modified the parent
 	}
 
 	// copy out each item in the array
-	for(i=0; i<n; i++){
+	for(i=0; i<m; i++){
 		cJSON* item = cJSON_GetArrayItem(apriltag_json, i);
 		json_fetch_int_with_default(		item, "tag_id",			&t[i].tag_id, i);
 		json_fetch_string_with_default(		item, "name",			t[i].name, 64, "default_name");
 		json_fetch_enum_with_default(		item, "location",		(int*)&t[i].location, loc_strings,	n_loc_strings,	0);
+		json_fetch_double_with_default(		item, "size_m",			&t[i].size_m, 0.4);
 		json_fetch_fixed_vector_with_default(item,"T_tag_wrt_fixed",t[i].T_tag_wrt_fixed, 3, default_T);
 		json_fetch_fixed_matrix_with_default(item,"R_tag_to_fixed",	&t[i].R_tag_to_fixed[0][0], 3, 3, &default_R[0][0]);
 	}
@@ -163,7 +165,7 @@ int read_apriltag_config_file(const char* path, apriltag_conf_t* t, int* n_tags,
 		json_write_to_file_with_header(path, parent, APRILTAG_CONFIG_FILE_HEADER);
 	}
 	cJSON_Delete(parent);
-	*n_tags = n;
+	*n = m;
 	return 0;
 }
 
@@ -176,17 +178,12 @@ int read_apriltag_config_file(const char* path, apriltag_conf_t* t, int* n_tags,
  * Camera Calibration File\n\
  * This file is used by voxl-qvio-server, voxl-vins-server, voxl-dfs-server,\n\
  * voxl-apriltag-server and probably many more. It's designed to consolidate all\n\
- * camera calibrations including default values into one file.\n\
+ * camera calibrations into one file.\n\
  * \n\
  * This single calibration file may contain multiple calibrations for the same\n\
  * camera as well as multiple cameras. You may also have multiple calibrations\n\
  * with different lens distortion models for the same camera for use with\n\
  * multiple services that may have different requirements.\n\
- * \n\
- * We recommend leaving the default camera calibrations here with the is_default\n\
- * flag set to true. Custom calibrations can be added with is_default set to false \n\
- * indicating to services that they should use the custom calibration instead and\n\
- * ignore the default one. But then you can always refer back to the default one.\n\
  * \n\
  * A lens can be calibrated with the follow models\n\
  *\n\
@@ -234,7 +231,6 @@ void print_camera_cal(camera_cal_t* t, int n)
 	for(i=0; i<n; i++){
 		printf("#%d:\n",i);
 		printf("    name:            %s\n", t[i].name);
-		printf("    is_default:      %d\n", t[i].is_default);
 		printf("    width_pixels:    %d\n", t[i].width_pixels);
 		printf("    height_pixels:   %d\n", t[i].height_pixels);
 		printf("    focal_length:    %7.2f %7.2f\n", t[i].focal_length[0], t[i].focal_length[1]);
@@ -270,10 +266,10 @@ void print_camera_cal(camera_cal_t* t, int n)
 }
 
 
-int read_camera_cal_file(const char* path, camera_cal_t* t, int* n_cams, int max_t);
+int read_camera_cal_file(const char* path, camera_cal_t* t, int* n, int max_t)
 {
 	// vars and defaults
-	int i, n;
+	int i, m;
 
 	// default tracking camera cofficients, average of 10 in-house calibrations
 	int default_model = DISTORTION_MODEL_FISHEYE;
@@ -287,7 +283,7 @@ int read_camera_cal_file(const char* path, camera_cal_t* t, int* n_cams, int max
 
 
 	//sanity checks
-	if(t==NULL || n_cams==NULL){
+	if(t==NULL || n==NULL){
 		fprintf(stderr, "ERROR in %s, received NULL pointer\n", __FUNCTION__);
 		return -1;
 	}
@@ -302,25 +298,24 @@ int read_camera_cal_file(const char* path, camera_cal_t* t, int* n_cams, int max
 	if(parent==NULL) return -1;
 
 	// file structure is just one big array of apriltag config structures
-	cJSON* cal_json_array = json_fetch_array_and_add_if_missing(parent, "camera_calibrations", &n);
-	if(n > max_t){
-		fprintf(stderr, "ERROR found %d camera calibrations in file but maximum number is set to %d\n", n, max_t);
+	cJSON* cal_json_array = json_fetch_array_and_add_if_missing(parent, "camera_calibrations", &m);
+	if(m > max_t){
+		fprintf(stderr, "ERROR found %d camera calibrations in file but maximum number is set to %d\n", m, max_t);
 		return -1;
 	}
 
 	// Empty file found, so add two new empty objects to the array.
 	// Defaults will be added by json_fetch_xxx helpers next
-	if(n == 0){
+	if(m == 0){
 		cJSON_AddItemToArray(cal_json_array, cJSON_CreateObject());
-		n = 1;
+		m = 1;
 		json_set_modified_flag(1); // log that we modified the parent
 	}
 
 	// copy out each item in the array
-	for(i=0; i<n; i++){
+	for(i=0; i<m; i++){
 		cJSON* item = cJSON_GetArrayItem(cal_json_array, i);
 		json_fetch_string_with_default(		item, "name",			t[i].name, 64, "tracking0");
-		json_fetch_int_with_default(		item, "is_default",		&t[i].is_default, 1);
 		json_fetch_int_with_default(		item, "width_pixels",	&t[i].width_pixels,  640);
 		json_fetch_int_with_default(		item, "height_pixels",	&t[i].height_pixels, 480);
 		json_fetch_fixed_vector_with_default(item,"focal_length",	t[i].focal_length,    2, default_f);
@@ -371,89 +366,116 @@ int read_camera_cal_file(const char* path, camera_cal_t* t, int* n_cams, int max
 		json_write_to_file_with_header(path, parent, CAMERA_CAL_FILE_HEADER);
 	}
 	cJSON_Delete(parent);
-	*n_tags = n;
+	*n = m;
 	return 0;
 }
 
 
-int find_camera_cal_in_array(const char* name, camera_cal_t* array, int n, camera_cal_t* out)
+int find_camera_cal_in_array(const char* name, distortion_model_t model, camera_cal_t* array, int n, camera_cal_t* out)
 {
-	int ret = -1; // start assuming we didn't find a match
-	int i;
-	camera_cal_t* match = NULL;
-
 	// start at beggining of array and check untill we find match
-	for(i=0;i<n;i++){
-		// skip if name doesn't match
-		if(strcmp(array[i].name, name)!=0) continue;
-
-		// if it's non-default then we are done, copy and return
-		if(!array[i].is_default){
+	for(int i=0;i<n;i++){
+		// check if name and model match
+		if(array[i].model==model && strcmp(array[i].name, name)==0){
+			// we are done, copy and return
 			memcpy(out, &array[i], sizeof(camera_cal_t));
 			return 0;
 		}
-
-		// if it's default then save the first default we find so we can copy
-		// it later if we don't find a better non-default calibration
-		if(array[i].is_default && match!=NULL) match = &array[i];
 	}
-
-	// if we got here we reached the end of the array without finding a
-	// non-default calibration. If we found a default one copy that one.
-	if(match!=NULL){
-		memcpy(out, match, sizeof(camera_cal_t));
-		ret = 0;
-	}
-
-	// now return, ret will be 0 if we found a match
-	return ret;
+	// no match, return failure
+	return -1;
 }
 
 
 ////////////////////////////////////////////////////////////////////////////////
+
+#define EXTRINSIC_CONFIG_FILE_HEADER "\
+/**\n\
+ * Extrinsic Configuration File\n\
+ * This file is used by voxl-vision-px4, voxl-qvio-server, and voxl-vins-server.\n\
+ *\n\
+ * This configuration file serves to describe the static relations (translation\n\
+ * and rotation) between sensors and bodies on a drone. Mostly importantly it\n\
+ * configures the camera-IMU extrinsic relation for use by VIO. However, the\n\
+ * user may expand this file to store many more relations if they wish. By\n\
+ * consolidating these relations in one file, multiple processes that need this\n\
+ * data can all be configured by this one configuration file. Also, copies of\n\
+ * this file may be saved which describe particular drone platforms. The\n\
+ * defaults describe the VOXL M500 drone reference platform.\n\
+ *\n\
+ * The file is constructed as an array of multiple extrinsic entries, each\n\
+ * describing the relation from one parent to one child. Nothing stops you from\n\
+ * having duplicates but this is not advised.\n\
+ *\n\
+ * The rotation is stored in the file as a Tait-Bryan rotation sequence in\n\
+ * intrinsic XYZ order in units of degrees. This corresponds to the parent\n\
+ * rolling about its X axis, followed by pitching about its new Y axis, and\n\
+ * finally yawing around its new Z axis to end up aligned with the child\n\
+ * coordinate frame.\n\
+ *\n\
+ * The helper read function will read out and populate the associated data\n\
+ * struct in both Tait-Bryan and rotation matrix format so the calling process\n\
+ * can use either. Helper functions are provided to convert back and forth\n\
+ * between the two rotation formats.\n\
+ *\n\
+ * Note that we elect to use the intrinsic XYZ rotation in units of degrees for\n\
+ * ease of use when doing camera-IMU extrinsic relations in the field. This is\n\
+ * not the same order as the aerospace yaw-pitch-roll (ZYX) sequence as used by\n\
+ * the rc_math library. However, since the camera Z axis points out the lens, it\n\
+ * is helpful for the last step in the rotation sequence to rotate the camera\n\
+ * about its lens after first rotating the IMU's coordinate frame to point in\n\
+ * the right direction by Roll and Pitch.\n\
+ *\n\
+ * The following online rotation calculator is useful for experimenting with\n\
+ * rotation sequences: https://www.andre-gaschler.com/rotationconverter/\n\
+ *\n\
+ * The Translation vector should represent the center of the child coordinate\n\
+ * frame with respect to the parent coordinate frame in units of meters.\n\
+ *\n\
+ * The parent and child name strings should not be longer than 63 characters.\n\
+ *\n\
+ **/\n"
+
 
 
 
 void print_extrinsic_conf(extrinsic_t* t, int n)
 {
 	int i,j;
-	const char* loc_strings[] = LOCATION_T_STRINGS;
 
-	for(i=0; i<n_tags; i++){
+	for(i=0; i<n; i++){
 		printf("#%d:\n",i);
-		printf("    parent_name:           %s\n", t[i].parent_name);
-		printf("    child_name:            %s\n", t[i].child_name);
-		printf("    is_default:      %d\n", t[i].is_default);
+		printf("    parent:           %s\n", t[i].parent);
+		printf("    child:            %s\n", t[i].child);
 		printf("    T_child_wrt_parent:");
 		for(j=0;j<3;j++) printf("%7.3f ",t[i].T_child_wrt_parent[j]);
-		printf("\n    R_child_to_parent: ");
+		printf("    RPY_parent_to_child_deg:");
+		for(j=0;j<3;j++) printf("%7.3f ",t[i].RPY_parent_to_child_deg[j]);
+			printf("\n    R_child_to_parent: ");
 		for(j=0;j<3;j++) printf("%7.3f ", t[i].R_child_to_parent[0][j]);
 		printf("\n                    ");
 		for(j=0;j<3;j++) printf("%7.3f ", t[i].R_child_to_parent[1][j]);
 		printf("\n                    ");
 		for(j=0;j<3;j++) printf("%7.3f ", t[i].R_child_to_parent[2][j]);
 		printf("\n");
-		printf("    tait_bryan_RPY_deg:");
-		for(j=0;j<3;j++) printf("%7.3f ",t[i].tait_bryan_RPY_deg[j]);
 	}
 	return;
 }
 
 
-int read_extrinsic_conf_file(const char* path, extrinsic_t* t, int* n_confs, int max_t)
+int read_extrinsic_conf_file(const char* path, extrinsic_t* t, int* n, int max_t)
 {
 	// vars and defaults
-	int i, n;
-	double default_T[3]    = { 0,  0,  0};
-	double default_R[3][3] ={{ 0, -1,  0}, \
-							 { 1,  0,  0}, \
-							 { 0,  0,  1}};
-	const char* loc_strings[] = LOCATION_T_STRINGS;
-	const int n_loc_strings = sizeof(loc_strings)/sizeof(loc_strings[0]);
+	int i, m;
+	double default_T[][3]  ={{0.065,-0.014,0.013},{0.017,0.015,0.013},{0.020,0.014,-0.008},{0.068,-0.015,-0.008},{0.1,-0.04,0.0},{0.0,0.0,0.1}};
+	double default_R[][3]  ={{0.0, 45.0, 90.0},   {0.0, 45.0, 90.0},  {0.0,  0.0,   0.0},  {0.0,   0.0,   0.0},  {0.0,90.0,90.0},{0.0,0.0,0.0}};
+	const char* parents[]  = {"imu0",             "imu1",             "body",              "body",               "body",         "ground"};
+	const char* children[] = {"tracking0",        "tracking0",        "imu0",              "imu1",               "stereo0_l",    "body"};
+	const int n_defaults = sizeof(parents)/sizeof(parents[0]);
 
 
 	//sanity checks
-	if(t==NULL || n_tags==NULL){
+	if(t==NULL || n==NULL){
 		fprintf(stderr, "ERROR in %s, received NULL pointer\n", __FUNCTION__);
 		return -1;
 	}
@@ -472,29 +494,37 @@ int read_extrinsic_conf_file(const char* path, extrinsic_t* t, int* n_confs, int
 	if(parent==NULL) return -1;
 
 	// file structure is just one big array of apriltag config structures
-	cJSON* apriltag_json = json_fetch_array_and_add_if_missing(parent, "apriltags", &n);
-	if(n > max_t){
-		fprintf(stderr, "ERROR found %d apriltags in file but maximum number of tags is set to %d\n", n, max_t);
+	cJSON* array = json_fetch_array_and_add_if_missing(parent, "extrinsics", &m);
+	if(m > max_t){
+		fprintf(stderr, "ERROR found %d extrinsics in file but maximum number of tags is set to %d\n", m, max_t);
 		return -1;
 	}
 
-	// Empty file found, so add two new empty objects to the array.
-	// Defaults will be added by json_fetch_xxx helpers next
-	if(n == 0){
-		cJSON_AddItemToArray(apriltag_json, cJSON_CreateObject());
-		cJSON_AddItemToArray(apriltag_json, cJSON_CreateObject());
-		n = 2;
+	// Empty file found, so add our defaults
+	if(m == 0){
+		m = n_defaults;
+		for(i=0; i<m; i++){
+			cJSON* item = cJSON_CreateObject();
+			json_fetch_string_with_default(		item, "parent",			t[i].parent, 64, parents[i]);
+			json_fetch_string_with_default(		item, "child",			t[i].child,  64, children[i]);
+			json_fetch_fixed_vector_with_default(item,"T_child_wrt_parent",t[i].T_child_wrt_parent, 3, default_T[i]);
+			json_fetch_fixed_vector_with_default(item,"RPY_parent_to_child_deg",t[i].RPY_parent_to_child_deg, 3, default_R[i]);
+			// also write out the rotation matrix equivalent
+			tait_bryan_xyz_degrees_to_rotation_matrix(t[i].RPY_parent_to_child_deg, t[i].R_child_to_parent);
+			cJSON_AddItemToArray(array, item);
+		}
 		json_set_modified_flag(1); // log that we modified the parent
 	}
 
 	// copy out each item in the array
-	for(i=0; i<n; i++){
-		cJSON* item = cJSON_GetArrayItem(apriltag_json, i);
-		json_fetch_int_with_default(		item, "tag_id",			&t[i].tag_id, i);
-		json_fetch_string_with_default(		item, "name",			t[i].name, 64, "default_name");
-		json_fetch_enum_with_default(		item, "location",		(int*)&t[i].location, loc_strings,	n_loc_strings,	0);
-		json_fetch_fixed_vector_with_default(item,"T_tag_wrt_fixed",t[i].T_tag_wrt_fixed, 3, default_T);
-		json_fetch_fixed_matrix_with_default(item,"R_tag_to_fixed",	&t[i].R_tag_to_fixed[0][0], 3, 3, &default_R[0][0]);
+	for(i=0; i<m; i++){
+		cJSON* item = cJSON_GetArrayItem(array, i);
+		json_fetch_string(		item, "parent",			t[i].parent, 64);
+		json_fetch_string(		item, "child",			t[i].child,  64);
+		json_fetch_fixed_vector(item,"T_child_wrt_parent",t[i].T_child_wrt_parent, 3);
+		json_fetch_fixed_vector(item,"RPY_parent_to_child_deg",t[i].RPY_parent_to_child_deg, 3);
+		// also write out the rotation matrix equivalent
+		tait_bryan_xyz_degrees_to_rotation_matrix(t[i].RPY_parent_to_child_deg, t[i].R_child_to_parent);
 	}
 
 	// check if we got any errors in that process
@@ -510,11 +540,25 @@ int read_extrinsic_conf_file(const char* path, extrinsic_t* t, int* n_confs, int
 		json_write_to_file_with_header(path, parent, APRILTAG_CONFIG_FILE_HEADER);
 	}
 	cJSON_Delete(parent);
-	*n_tags = n;
+	*n = m;
 	return 0;
 }
 
 
+int find_extrinsic_in_array(const char* parent, const char* child, extrinsic_t* t, int n, extrinsic_t* out)
+{
+	// start at beggining of array and check untill we find match
+	for(int i=0;i<n;i++){
+		// check if name and model match
+		if(strcmp(t[i].parent, parent)==0 && strcmp(t[i].child, child)==0){
+			// we are done, copy and return
+			memcpy(out, &t[i], sizeof(extrinsic_t));
+			return 0;
+		}
+	}
+	// no match, return failure
+	return -1;
+}
 
 
 void rotation_matrix_to_tait_bryan_xyz_degrees(double R[3][3], double tb[3])
@@ -530,7 +574,7 @@ void rotation_matrix_to_tait_bryan_xyz_degrees(double R[3][3], double tb[3])
 	}
 	else{
 		tb[0] = atan2(-R[2][1], R[1][1])*RAD_TO_DEG;
-		tb[2] = 0.0
+		tb[2] = 0.0;
 	}
 	return;
 }
@@ -562,12 +606,7 @@ void tait_bryan_xyz_degrees_to_rotation_matrix(double tb[3], double R[3][3])
 	R[2][1] =  sxcz + cxsz * sy;
 	R[2][2] =  cx * cy;
 
-	return
+	return;
 }
-
-////////////////////////////////////////////////////////////////////////////////
-
-
-
 
 
