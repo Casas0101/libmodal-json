@@ -1,3 +1,12 @@
+0.2.0
+    * new functions to allow printing a header to beginning of files
+    * automatically minify input files to allow for comments
+    * add newline to end of files
+    * new common file formats and helper functions for:
+    * apriltags
+    * camera calibrations
+    * extrinsic relations
+    * helper functions to read out data from those 3 files
 0.1.1
     * add single-precision float and vector helper
 0.1.0

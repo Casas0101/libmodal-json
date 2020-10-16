@@ -69,7 +69,7 @@
 
 
 
-void print_apriltag_config(apriltag_conf_t* t, int n)
+void print_apriltag_conf(apriltag_conf_t* t, int n)
 {
 	int i,j;
 	const char* loc_strings[] = LOCATION_T_STRINGS;
@@ -94,7 +94,7 @@ void print_apriltag_config(apriltag_conf_t* t, int n)
 }
 
 
-int read_apriltag_config_file(const char* path, apriltag_conf_t* t, int* n, int max_t)
+int read_apriltag_conf_file(const char* path, apriltag_conf_t* t, int* n, int max_t)
 {
 	// vars and defaults
 	int i, m;
@@ -233,8 +233,8 @@ void print_camera_cal(camera_cal_t* t, int n)
 		printf("    name:            %s\n", t[i].name);
 		printf("    width_pixels:    %d\n", t[i].width_pixels);
 		printf("    height_pixels:   %d\n", t[i].height_pixels);
-		printf("    focal_length:    %7.2f %7.2f\n", t[i].focal_length[0], t[i].focal_length[1]);
-		printf("    principle_point: %7.2f %7.2f\n", t[i].principle_point[0], t[i].principle_point[1]);
+		printf("    focal_length:    %6.2f %6.2f\n", t[i].focal_length[0], t[i].focal_length[1]);
+		printf("    principle_point: %6.2f %6.2f\n", t[i].principle_point[0], t[i].principle_point[1]);
 		printf("    model:           %s\n", strings[t[i].model]);
 		printf("    coefficients:");
 		switch(t[i].model){
@@ -242,20 +242,20 @@ void print_camera_cal(camera_cal_t* t, int n)
 				printf("    none\n");
 				break;
 			case DISTORTION_MODEL_POLY4:
-				printf("\n");
-				for(j=0;j<8;j++) printf("%8.3f ",t[i].coefficients[j]);
+				printf("\n  ");
+				for(j=0;j<4;j++) printf("%8.3f ",t[i].coefficients[j]);
 				break;
 			case DISTORTION_MODEL_POLY5:
-				printf("\n");
-				for(j=0;j<8;j++) printf("%8.3f ",t[i].coefficients[j]);
+				printf("\n  ");
+				for(j=0;j<5;j++) printf("%8.3f ",t[i].coefficients[j]);
 				break;
 			case DISTORTION_MODEL_POLY8:
-				printf("\n");
+				printf("\n  ");
 				for(j=0;j<8;j++) printf("%8.3f ",t[i].coefficients[j]);
 				break;
 			case DISTORTION_MODEL_FISHEYE:
-				printf("\n");
-				for(j=0;j<8;j++) printf("%8.3f ",t[i].coefficients[j]);
+				printf("\n  ");
+				for(j=0;j<4;j++) printf("%8.3f ",t[i].coefficients[j]);
 				break;
 			default:
 				break;
@@ -275,8 +275,7 @@ int read_camera_cal_file(const char* path, camera_cal_t* t, int* n, int max_t)
 	int default_model = DISTORTION_MODEL_FISHEYE;
 	double default_f[2] = {276.0119097, 276.2158578};
 	double default_p[2] = {308.7180344, 237.0409997};
-	int default_n_coefficients = 4;
-	double default_c[4] = {-0.0140246, 0.0263511, -0.0297119, 0.0135339};
+	double default_c[8] = {-0.0140246, 0.0263511, -0.0297119, 0.0135339, 0.0, 0.0, 0.0, 0.0};
 
 	const char* strings[] = DISTORION_MODEL_T_STRINGS;
 	const int n_strings = sizeof(strings)/sizeof(strings[0]);
@@ -298,7 +297,7 @@ int read_camera_cal_file(const char* path, camera_cal_t* t, int* n, int max_t)
 	if(parent==NULL) return -1;
 
 	// file structure is just one big array of apriltag config structures
-	cJSON* cal_json_array = json_fetch_array_and_add_if_missing(parent, "camera_calibrations", &m);
+	cJSON* array = json_fetch_array_and_add_if_missing(parent, "camera_calibrations", &m);
 	if(m > max_t){
 		fprintf(stderr, "ERROR found %d camera calibrations in file but maximum number is set to %d\n", m, max_t);
 		return -1;
@@ -307,47 +306,65 @@ int read_camera_cal_file(const char* path, camera_cal_t* t, int* n, int max_t)
 	// Empty file found, so add two new empty objects to the array.
 	// Defaults will be added by json_fetch_xxx helpers next
 	if(m == 0){
-		cJSON_AddItemToArray(cal_json_array, cJSON_CreateObject());
+		cJSON* item = cJSON_CreateObject();
+		json_fetch_string_with_default(		item, "name",			 t[0].name, 64, "tracking0");
+		json_fetch_int_with_default(		item, "width_pixels",	&t[0].width_pixels,  640);
+		json_fetch_int_with_default(		item, "height_pixels",	&t[0].height_pixels, 480);
+		json_fetch_fixed_vector_with_default(item,"focal_length",	 t[0].focal_length,    2, default_f);
+		json_fetch_fixed_vector_with_default(item,"principle_point", t[0].principle_point, 2, default_p);
+		json_fetch_enum_with_default(		item, "distortion_model",(int*)&t[0].model, strings, n_strings, default_model);
+		json_fetch_fixed_vector_with_default(item,"coefficients",	 t[0].coefficients, 8, default_c);
+		cJSON_AddItemToArray(array, item);
 		m = 1;
 		json_set_modified_flag(1); // log that we modified the parent
 	}
 
+
 	// copy out each item in the array
 	for(i=0; i<m; i++){
-		cJSON* item = cJSON_GetArrayItem(cal_json_array, i);
-		json_fetch_string_with_default(		item, "name",			t[i].name, 64, "tracking0");
-		json_fetch_int_with_default(		item, "width_pixels",	&t[i].width_pixels,  640);
-		json_fetch_int_with_default(		item, "height_pixels",	&t[i].height_pixels, 480);
-		json_fetch_fixed_vector_with_default(item,"focal_length",	t[i].focal_length,    2, default_f);
-		json_fetch_fixed_vector_with_default(item,"principle_point",t[i].principle_point, 2, default_p);
+		cJSON* item = cJSON_GetArrayItem(array, i);
+		json_fetch_string(		item, "name",			 t[i].name, 64);
+		json_fetch_int(			item, "width_pixels",	&t[i].width_pixels);
+		json_fetch_int(			item, "height_pixels",	&t[i].height_pixels);
+		json_fetch_fixed_vector(item,"focal_length",	 t[i].focal_length,   2);
+		json_fetch_fixed_vector(item,"principle_point",  t[i].principle_point, 2);
 
 		// length of distortion coefficient array is dynamic based on distortion model
-		json_fetch_enum_with_default(		item, "distortion_model",(int*)&t[i].model, strings, n_strings, default_model);
+		json_fetch_enum(		item, "distortion_model",(int*)&t[i].model, strings, n_strings);
 		int c; // number of coefficients found
-		json_fetch_dynamic_vector_with_default(item,"coefficients",	t[i].coefficients, &c, 8, default_c, default_n_coefficients);
+		json_fetch_dynamic_vector(item,"coefficients",	t[i].coefficients, &c, 8);
 
 		// sanity check that enough coefficients were provided
 		switch(t[i].model){
 			case DISTORTION_MODEL_NONE:
 				break;
 			case DISTORTION_MODEL_POLY4:
-				if(c<4) fprintf(stderr, "ERROR: poly4 distortion model requires >=4 coefficients\n");
-				json_set_parse_error_flag(1);
+				if(c<4){
+					fprintf(stderr, "ERROR: poly4 distortion model requires >=4 coefficients\n");
+					json_set_parse_error_flag(1);
+				}
 				break;
 			case DISTORTION_MODEL_POLY5:
-				if(c<5) fprintf(stderr, "ERROR: poly5 distortion model requires >=5 coefficients\n");
-				json_set_parse_error_flag(1);
+				if(c<5){
+					fprintf(stderr, "ERROR: poly5 distortion model requires >=5 coefficients\n");
+					json_set_parse_error_flag(1);
+				}
 				break;
 			case DISTORTION_MODEL_POLY8:
-				if(c<8) fprintf(stderr, "ERROR: poly8 distortion model requires >=8 coefficients\n");
-				json_set_parse_error_flag(1);
+				if(c<8){
+					fprintf(stderr, "ERROR: poly8 distortion model requires >=8 coefficients\n");
+					json_set_parse_error_flag(1);
+				}
 				break;
 			case DISTORTION_MODEL_FISHEYE:
-				if(c<4) fprintf(stderr, "ERROR: fisheye distortion model requires >=4 coefficients\n");
-				json_set_parse_error_flag(1);
+				if(c<4){
+					fprintf(stderr, "ERROR: fisheye distortion model requires >=4 coefficients\n");
+					json_set_parse_error_flag(1);
+				}
 				break;
 			default:
 				fprintf(stderr, "ERROR: unknown distortion model\n");
+				json_set_parse_error_flag(1);
 				break;
 		}
 
@@ -434,6 +451,11 @@ int find_camera_cal_in_array(const char* name, distortion_model_t model, camera_
  *\n\
  * The parent and child name strings should not be longer than 63 characters.\n\
  *\n\
+ * The relation from Body to Ground is a special case where only the Z value is\n\
+ * read by voxl-vision-px4 and voxl-qvio-server so that these services know the\n\
+ * height of the drone's center of mass (and tracking camera) above the ground\n\
+ * when the drone is sitting on its landing gear ready for takeoff.\n\
+ *\n\
  **/\n"
 
 
@@ -445,17 +467,17 @@ void print_extrinsic_conf(extrinsic_t* t, int n)
 
 	for(i=0; i<n; i++){
 		printf("#%d:\n",i);
-		printf("    parent:           %s\n", t[i].parent);
-		printf("    child:            %s\n", t[i].child);
-		printf("    T_child_wrt_parent:");
+		printf("    parent:                %s\n", t[i].parent);
+		printf("    child:                 %s\n", t[i].child);
+		printf("    T_child_wrt_parent:  ");
 		for(j=0;j<3;j++) printf("%7.3f ",t[i].T_child_wrt_parent[j]);
-		printf("    RPY_parent_to_child_deg:");
-		for(j=0;j<3;j++) printf("%7.3f ",t[i].RPY_parent_to_child_deg[j]);
-			printf("\n    R_child_to_parent: ");
+		printf("\n    RPY_parent_to_child:");
+		for(j=0;j<3;j++) printf("%6.1f  ",t[i].RPY_parent_to_child[j]);
+		printf("\n    R_child_to_parent:   ");
 		for(j=0;j<3;j++) printf("%7.3f ", t[i].R_child_to_parent[0][j]);
-		printf("\n                    ");
+		printf("\n                         ");
 		for(j=0;j<3;j++) printf("%7.3f ", t[i].R_child_to_parent[1][j]);
-		printf("\n                    ");
+		printf("\n                         ");
 		for(j=0;j<3;j++) printf("%7.3f ", t[i].R_child_to_parent[2][j]);
 		printf("\n");
 	}
@@ -469,8 +491,8 @@ int read_extrinsic_conf_file(const char* path, extrinsic_t* t, int* n, int max_t
 	int i, m;
 	double default_T[][3]  ={{0.065,-0.014,0.013},{0.017,0.015,0.013},{0.020,0.014,-0.008},{0.068,-0.015,-0.008},{0.1,-0.04,0.0},{0.0,0.0,0.1}};
 	double default_R[][3]  ={{0.0, 45.0, 90.0},   {0.0, 45.0, 90.0},  {0.0,  0.0,   0.0},  {0.0,   0.0,   0.0},  {0.0,90.0,90.0},{0.0,0.0,0.0}};
-	const char* parents[]  = {"imu0",             "imu1",             "body",              "body",               "body",         "ground"};
-	const char* children[] = {"tracking0",        "tracking0",        "imu0",              "imu1",               "stereo0_l",    "body"};
+	const char* parents[]  = {"imu0",             "imu1",             "body",              "body",               "body",         "body"};
+	const char* children[] = {"tracking0",        "tracking0",        "imu0",              "imu1",               "stereo0_l",    "ground"};
 	const int n_defaults = sizeof(parents)/sizeof(parents[0]);
 
 
@@ -508,9 +530,9 @@ int read_extrinsic_conf_file(const char* path, extrinsic_t* t, int* n, int max_t
 			json_fetch_string_with_default(		item, "parent",			t[i].parent, 64, parents[i]);
 			json_fetch_string_with_default(		item, "child",			t[i].child,  64, children[i]);
 			json_fetch_fixed_vector_with_default(item,"T_child_wrt_parent",t[i].T_child_wrt_parent, 3, default_T[i]);
-			json_fetch_fixed_vector_with_default(item,"RPY_parent_to_child_deg",t[i].RPY_parent_to_child_deg, 3, default_R[i]);
+			json_fetch_fixed_vector_with_default(item,"RPY_parent_to_child",t[i].RPY_parent_to_child, 3, default_R[i]);
 			// also write out the rotation matrix equivalent
-			tait_bryan_xyz_degrees_to_rotation_matrix(t[i].RPY_parent_to_child_deg, t[i].R_child_to_parent);
+			tait_bryan_xyz_degrees_to_rotation_matrix(t[i].RPY_parent_to_child, t[i].R_child_to_parent);
 			cJSON_AddItemToArray(array, item);
 		}
 		json_set_modified_flag(1); // log that we modified the parent
@@ -522,9 +544,9 @@ int read_extrinsic_conf_file(const char* path, extrinsic_t* t, int* n, int max_t
 		json_fetch_string(		item, "parent",			t[i].parent, 64);
 		json_fetch_string(		item, "child",			t[i].child,  64);
 		json_fetch_fixed_vector(item,"T_child_wrt_parent",t[i].T_child_wrt_parent, 3);
-		json_fetch_fixed_vector(item,"RPY_parent_to_child_deg",t[i].RPY_parent_to_child_deg, 3);
+		json_fetch_fixed_vector(item,"RPY_parent_to_child",t[i].RPY_parent_to_child, 3);
 		// also write out the rotation matrix equivalent
-		tait_bryan_xyz_degrees_to_rotation_matrix(t[i].RPY_parent_to_child_deg, t[i].R_child_to_parent);
+		tait_bryan_xyz_degrees_to_rotation_matrix(t[i].RPY_parent_to_child, t[i].R_child_to_parent);
 	}
 
 	// check if we got any errors in that process

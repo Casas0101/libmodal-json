@@ -37,12 +37,12 @@
 
 int main(void)
 {
-	int n_tags;
-	apriltag_conf_t tags[MAX_APRILTAGS_IN_CONFIG];
+	int n;
+	camera_cal_t cams[MAX_CAMERA_CALS_IN_CONFIG];
 
-	if(read_apriltag_config_file(APRILTAG_CONFIG_PATH, tags, &n_tags, MAX_APRILTAGS_IN_CONFIG)){
+	if(read_camera_cal_file(CAMERA_CAL_PATH, cams, &n, MAX_CAMERA_CALS_IN_CONFIG)){
 		return -1;
 	}
-	print_apriltag_config(tags, n_tags);
+	print_camera_cal(cams, n);
 	return 0;
 }

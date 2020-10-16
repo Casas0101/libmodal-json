@@ -90,7 +90,7 @@ typedef struct apriltag_conf_t{
  * @param      t     pointer to conf struct array
  * @param[in]  n     number of tags to print
  */
-void print_apriltag_config(apriltag_conf_t* t, int n);
+void print_apriltag_conf(apriltag_conf_t* t, int n);
 
 
 /**
@@ -103,7 +103,7 @@ void print_apriltag_config(apriltag_conf_t* t, int n);
  *
  * @return     0 on success, -1 on failure
  */
-int read_apriltag_config_file(const char* path, apriltag_conf_t* t, int* n, int max_t);
+int read_apriltag_conf_file(const char* path, apriltag_conf_t* t, int* n, int max_t);
 
 
 
@@ -283,10 +283,10 @@ int find_camera_cal_in_array(const char* name, distortion_model_t model, \
  * The parent and child name strings should not be longer than 63 characters.
  */
 typedef struct extrinsic_t{
-	char parent[64];			///< parent frame name, e.g. "imu0"
-	char child[64];			///< child name, e.g. "tracking0" (camera)
+	char parent[64];				///< parent frame name, e.g. "imu0"
+	char child[64];					///< child name, e.g. "tracking0" (camera)
 	double T_child_wrt_parent[3];	///< translation vector, eg location of camera wrt imu frame
-	double RPY_parent_to_child_deg[3];	///< intrinsic Tait-Bryan angles in XYZ (Roll Pitch Yaw) sequence in degrees
+	double RPY_parent_to_child[3];	///< intrinsic Tait-Bryan angles in XYZ (Roll Pitch Yaw) sequence in degrees
 	double R_child_to_parent[3][3];	///< rotation matrix, eg from imu to camera frame
 } extrinsic_t;
 
