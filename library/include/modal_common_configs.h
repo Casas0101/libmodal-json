@@ -202,24 +202,21 @@ int read_camera_cal_file(const char* path, camera_cal_t* t, int* n, int max_t);
 
 
 /**
- * @brief      Finds a camera calibration with specified camera name and
- *             distortion model in an array of camera calibrations.
+ * @brief      Finds a camera calibration with specified camera name in an array
+ *             of camera calibrations.
  *
  *             This is used to grab the camera calibration that you want after
  *             loading everything from a file. If multiple calibrations exist
- *             with the desired name and model then the first one will be
- *             returned.
+ *             with the desired name then the first one will be returned.
  *
  * @param[in]  name   The camera name, e.g. "tracking0"
- * @param[in]  model  The desired model
  * @param[in]  array  array of camera_cal_t structs to search through
  * @param[in]  n      number of calibrations in array
  * @param[out] out    pointer to user's camera_cal_t struct to write out to
  *
  * @return     0 on success, -1 on failure
  */
-int find_camera_cal_in_array(const char* name, distortion_model_t model, \
-								camera_cal_t* array, int n, camera_cal_t* out);
+int find_camera_cal_in_array(const char* name, camera_cal_t* array, int n, camera_cal_t* out);
 
 
 ////////////////////////////////////////////////////////////////////////////////

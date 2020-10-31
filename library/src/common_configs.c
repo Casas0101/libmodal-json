@@ -388,12 +388,12 @@ int read_camera_cal_file(const char* path, camera_cal_t* t, int* n, int max_t)
 }
 
 
-int find_camera_cal_in_array(const char* name, distortion_model_t model, camera_cal_t* array, int n, camera_cal_t* out)
+int find_camera_cal_in_array(const char* name, camera_cal_t* array, int n, camera_cal_t* out)
 {
 	// start at beggining of array and check untill we find match
 	for(int i=0;i<n;i++){
 		// check if name and model match
-		if(array[i].model==model && strcmp(array[i].name, name)==0){
+		if(strcmp(array[i].name, name)==0){
 			// we are done, copy and return
 			memcpy(out, &array[i], sizeof(camera_cal_t));
 			return 0;
