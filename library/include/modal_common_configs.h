@@ -31,10 +31,17 @@
  * POSSIBILITY OF SUCH DAMAGE.
  ******************************************************************************/
 
+#ifndef MODAL_COMMON_CONFIGS_H
+#define MODAL_COMMON_CONFIGS_H
+
 #include <stdio.h>
 #include <string.h>
 #include <modal_json.h>
 
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /**
  * This is the default and recommended config file path and is used by both
@@ -384,3 +391,9 @@ void rotation_matrix_to_tait_bryan_xyz_degrees(double R[3][3], double tb[3]);
  */
 void tait_bryan_xyz_degrees_to_rotation_matrix(double tb[3], double R[3][3]);
 
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif // end #define MODAL_COMMON_CONFIGS_H
