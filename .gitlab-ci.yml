@@ -16,11 +16,11 @@ stages:
   - deploy_stage_stable
 
 build:
-  image: voxl-emulator
+  image: voxl-cross
   stage: build_stage
   script:
-    - /bin/bash build.sh
+    - /bin/bash build.sh both
     - /bin/bash make_package.sh
   artifacts:
     untracked: true
-    expire_in: 1 min
+    expire_in: 2 min

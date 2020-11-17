@@ -1,3 +1,5 @@
+0.3.0
+    * now multi-arch
 0.2.1
     * add extern C to common configs to help c++ people
 0.2.0
