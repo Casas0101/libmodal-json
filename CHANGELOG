@@ -1,6 +1,8 @@
 0.3.2
     * update default extrinsics file to match voxl-camera-server names
+    * cleanups
 0.3.1
+    * ditch camera calibration stuff in favor of opencv files
     * add initial configure extrinsics script
 0.3.0
     * now multi-arch

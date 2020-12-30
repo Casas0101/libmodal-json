@@ -1,5 +1,4 @@
 
-
 # for every C file make an executable with its own name
 file(GLOB SRCS *.c)
 foreach(file ${SRCS})
