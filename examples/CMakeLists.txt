@@ -1,4 +1,3 @@
-cmake_minimum_required(VERSION 3.5)
 
 
 # for every C file make an executable with its own name

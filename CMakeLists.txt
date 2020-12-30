@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.5)
 
+set(LIBNAME modal_json)
 
 # James' standard list of cmake flags
 set(CMAKE_C_FLAGS "-std=gnu99 -Wall -Wextra -Wuninitialized \
@@ -16,6 +17,5 @@ endif()
 
 
 # add targets from subdirectories
-set(LIBNAME modal_json)
 add_subdirectory(library)
 add_subdirectory(examples)

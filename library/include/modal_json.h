@@ -239,7 +239,7 @@ void json_set_modified_flag(int flag);
  *       row-major order to the beginning of contiguous memory. See the example
  *       program.
  *
-
+ *
  * Each of these functions sets the parse error flag to 1 if a problem in
  * encountered such as a missing value, entry is of the wrong type, or a fixed
  * vector/matrix is the wrong size. They all return 0 on success or -1 on
@@ -290,7 +290,11 @@ int json_fetch_fixed_matrix_with_default(cJSON* obj, const char* name, double* v
 
 /**
  * Similar to the above fetch functions for basic data types, these functions
- * will fetch child objects, arrays, and arrays of objects.
+ * will fetch child objects, arrays, and arrays of objects. They are all
+ * essentially wrappers around the cJSON_GetObjectItem() function provided by
+ * the cJSON library, but with additional functionality and error prints. If you
+ * are trying to retrieve an optional object or array and don't want the error
+ * prints, then you can call the silent cJSON_GetObjectItem() function instead.
  *
  * Child objects can contain named basic types just like the parent object.
  *

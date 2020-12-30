@@ -1,3 +1,7 @@
+0.3.2
+    * update default extrinsics file to match voxl-camera-server names
+0.3.1
+    * add initial configure extrinsics script
 0.3.0
     * now multi-arch
 0.2.1

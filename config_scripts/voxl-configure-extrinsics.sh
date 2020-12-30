@@ -94,21 +94,23 @@ case $opt in
 
 	preset )
 		echo "which preset would you like to use? Note: M500 is same as factory default"
-		select opt in "M500" "Seeker" "Cindy" "IF1000"; do
+		echo "more presets coming soon!!"
+		select opt in "M500" ; do
+		#select opt in "M500" "Seeker" "Cindy" "IF1000"; do
 		case $opt in
 			M500 )
 				# remove file completely, after this we will generate a new one
 				rm ${CONFIG_FILE}
 				break;;
-			Seeker )
-				cp /usr/share/preset_configs/extrinsics_seeker.conf ${CONFIG_FILE}
-				break;;
-			Cindy )
-				cp /usr/share/preset_configs/extrinsics_cindy.conf ${CONFIG_FILE}
-				break;;
-			IF1000 )
-				cp /usr/share/preset_configs/extrinsics_if1000.conf ${CONFIG_FILE}
-				break;;
+			# Seeker )
+			# 	cp /usr/share/preset_configs/extrinsics_seeker.conf ${CONFIG_FILE}
+			# 	break;;
+			# Cindy )
+			# 	cp /usr/share/preset_configs/extrinsics_cindy.conf ${CONFIG_FILE}
+			# 	break;;
+			# IF1000 )
+			# 	cp /usr/share/preset_configs/extrinsics_if1000.conf ${CONFIG_FILE}
+			# 	break;;
 			*)
 				echo "invalid option"
 				esac
