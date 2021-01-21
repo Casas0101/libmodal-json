@@ -83,10 +83,6 @@ if [ "$DID_BUILD" = false ]; then
 	exit 1
 fi
 
-# also move all the config scripts over
-sudo cp config_scripts/voxl-configure-extrinsics.sh $DATA_DIR/usr/bin/voxl-configure-extrinsics
-sudo chmod +x $DATA_DIR/usr/bin/voxl-configure-extrinsics
-
 ################################################################################
 # pack the control, data, and final ipk archives
 ################################################################################
