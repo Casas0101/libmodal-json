@@ -59,7 +59,9 @@ extern "C" {
  *
  *             Use this in cases where a program may run before a config file
  *             has been made and you wish the program to populate the config
- *             file with default values itself on the first run.
+ *             file with default values itself on the first run. The empty json
+ *             file simple consists of open and closed curly braces {} which is
+ *             the minimum viable json syntax.
  *
  * @param[in]  path  The absolute file path
  *
@@ -67,6 +69,23 @@ extern "C" {
  *             created, -1 on failure.
  */
 int json_make_empty_file_if_missing(const char* path);
+
+
+/**
+ * @brief      same as json_make_empty_file_if_missing() but can optionally
+ *             write a header before the empty curly braces.
+ *
+ *             The header must be a valid comment for it to be parsed back.
+ *             Valid comments are the same as C and can be single or multi-line
+ *             C comments. The header string should end in '\n'
+ *
+ * @param[in]  path    The absolute file path
+ * @param[in]  header  The header as a valid comment string ending in '\n'
+ *
+ * @return     0 if file already existed, 1 if a new file was successfully
+ *             created, -1 on failure.
+ */
+int json_make_empty_file_with_header_if_missing(const char* path, const char* header);
 
 
 /**
@@ -94,6 +113,24 @@ cJSON* json_read_file(const char* path);
  * @return     0 on success, -1 on failure
  */
 int json_write_to_file(const char* path, cJSON* json);
+
+
+/**
+ * @brief      same as json_write_to_file() but can optionally write a header
+ *             before the json data.
+ *
+ *             The header must be a valid comment for it to be parsed back.
+ *             Valid comments are the same as C and can be single or multi-line
+ *             C comments. The header string should end in '\n'
+ *
+ * @param[in]  path    The absolute file path
+ * @param      obj     The object
+ * @param[in]  header  The header
+ * @param      json  The json object to write
+ *
+ * @return     0 on success, -1 on failure
+ */
+int json_write_to_file_with_header(const char* path, cJSON* obj, const char* header);
 
 
 /**
@@ -188,14 +225,20 @@ void json_set_modified_flag(int flag);
  *       If the array in the file is missing, not the right length, or the wrong
  *       typethen this function will return -1.
  *
+ *     - fixed vector floats are the same as fixed vectors but writes the data
+ *       out to an array of single-precision floats insead of doubles. The
+ *       array must be of known length. If the array in the file is missing, not
+ *       the right length, or the wrong typethen this function will return -1.
+ *
  *     - dynamic vectors are also arrays of doubles but allow for any length
  *       from 0 to maxlen. Be sure to provide an array long enough for maxlen
  *       doubles to be written into. The actually number of doubles found in the
- *       array is written out to len.
+ *       array is written out to len if len!=NULL
  *
  *     - fixed matrices are arrays of arrays of doubles and are written out in
  *       row-major order to the beginning of contiguous memory. See the example
  *       program.
+ *
  *
  * Each of these functions sets the parse error flag to 1 if a problem in
  * encountered such as a missing value, entry is of the wrong type, or a fixed
@@ -205,9 +248,11 @@ void json_set_modified_flag(int flag);
 int json_fetch_bool(cJSON* obj, const char* name, int* val);
 int json_fetch_int(cJSON* obj, const char* name, int* val);
 int json_fetch_double(cJSON* obj, const char* name, double* val);
+int json_fetch_float(cJSON* obj, const char* name, float* val);
 int json_fetch_string(cJSON* obj, const char* name, char* val, unsigned int maxlen);
 int json_fetch_enum(cJSON* obj, const char* name, int* val, const char** options, int n_options);
 int json_fetch_fixed_vector(cJSON* obj, const char* name, double* val, int len);
+int json_fetch_fixed_vector_float(cJSON* obj, const char* name, float* val, int len);
 int json_fetch_dynamic_vector(cJSON* obj, const char* name, double* val, int* len, int maxlen);
 int json_fetch_fixed_matrix(cJSON* obj, const char* name, double* val, int rows, int cols);
 
@@ -234,16 +279,22 @@ int json_fetch_fixed_matrix(cJSON* obj, const char* name, double* val, int rows,
 int json_fetch_bool_with_default(cJSON* obj, const char* name, int* val, int default_val);
 int json_fetch_int_with_default(cJSON* obj, const char* name, int* val, int default_val);
 int json_fetch_double_with_default(cJSON* obj, const char* name, double* val, double default_val);
+int json_fetch_float_with_default(cJSON* obj, const char* name, float* val, float default_val);
 int json_fetch_string_with_default(cJSON* obj, const char* name, char* val, unsigned int maxlen, const char* default_val);
 int json_fetch_enum_with_default(cJSON* obj, const char* name, int* val, const char** options, int n_options, int default_val);
 int json_fetch_fixed_vector_with_default(cJSON* obj, const char* name, double* val, int len, double* default_val);
+int json_fetch_fixed_vector_float_with_default(cJSON* obj, const char* name, float* val, int len, float* default_val);
 int json_fetch_dynamic_vector_with_default(cJSON* obj, const char* name, double* val, int* len, int maxlen, double* default_val, int default_len);
 int json_fetch_fixed_matrix_with_default(cJSON* obj, const char* name, double* val, int rows, int cols, double* default_val);
 
 
 /**
  * Similar to the above fetch functions for basic data types, these functions
- * will fetch child objects, arrays, and arrays of objects.
+ * will fetch child objects, arrays, and arrays of objects. They are all
+ * essentially wrappers around the cJSON_GetObjectItem() function provided by
+ * the cJSON library, but with additional functionality and error prints. If you
+ * are trying to retrieve an optional object or array and don't want the error
+ * prints, then you can call the silent cJSON_GetObjectItem() function instead.
  *
  * Child objects can contain named basic types just like the parent object.
  *

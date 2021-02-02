@@ -1,2 +1,25 @@
+0.3.3
+    * remove common config stuff which is now in voxl-mpa-tools
+0.3.2
+    * update default extrinsics file to match voxl-camera-server names
+    * cleanups
+0.3.1
+    * ditch camera calibration stuff in favor of opencv files
+    * add initial configure extrinsics script
+0.3.0
+    * now multi-arch
+0.2.1
+    * add extern C to common configs to help c++ people
+0.2.0
+    * new functions to allow printing a header to beginning of files
+    * automatically minify input files to allow for comments
+    * add newline to end of files
+    * new common file formats and helper functions for:
+    * apriltags
+    * camera calibrations
+    * extrinsic relations
+    * helper functions to read out data from those 3 files
+0.1.1
+    * add single-precision float and vector helper
 0.1.0
     * first dev release
