@@ -36,6 +36,8 @@ test:
 build:
   image: voxl-cross
   stage: build_stage
+  except:
+    - schedules
   script:
     - /bin/bash build.sh both
     - /bin/bash make_package.sh
