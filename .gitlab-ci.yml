@@ -3,6 +3,8 @@ before_script:
 
 include:
   - project: 'voxl-public/utilities/ci-tools'
+    file: '/pipeline-configs/.nightly-voxl-cross.yml'
+  - project: 'voxl-public/utilities/ci-tools'
     file: '/pipeline-configs/.deploy-dev.yml'
   - project: 'voxl-public/utilities/ci-tools'
     file: '/pipeline-configs/.deploy-stable.yml'
@@ -11,13 +13,28 @@ variables:
   GIT_SUBMODULE_STRATEGY: recursive
 
 stages:
+  - nightly_build_stage
   - build_stage
   - deploy_stage_dev
   - deploy_stage_stable
 
+test:
+  image: voxl-cross
+  stage: nightly_build_stage
+  only:
+    - schedules
+  script:
+    - /bin/bash build.sh both
+    - /bin/bash make_package.sh
+  artifacts:
+    untracked: true
+    expire_in: 2 min
+
 build:
   image: voxl-cross
   stage: build_stage
+  except:
+    - schedules
   script:
     - /bin/bash build.sh both
     - /bin/bash make_package.sh
