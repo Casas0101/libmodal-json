@@ -1,3 +1,5 @@
+0.3.4
+    * version bump to mark the CI changes
 0.3.3
     * remove common config stuff which is now in voxl-mpa-tools
 0.3.2
