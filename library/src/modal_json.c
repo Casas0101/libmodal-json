@@ -222,6 +222,13 @@ int json_write_to_file_with_header(const char* path, cJSON* obj, const char* hea
 	// free memory and close
 	free(new_string);
 	fclose(fd);
+
+	// sync the file system. This may seem extreme, but most of our json config
+	// files live in the root file system and people have a habit of editing them
+	// and immediately pulling the system power causing corrupted file systems.
+	// So we do our best by syncing frequently.
+	sync();
+
 	return 0;
 }
 

@@ -63,6 +63,9 @@ extern "C" {
  *             file simple consists of open and closed curly braces {} which is
  *             the minimum viable json syntax.
  *
+ *             Note this also calls sync() to make sure the changes actually
+ *             get flushed to disk to help prevent FS corruption.
+ *
  * @param[in]  path  The absolute file path
  *
  * @return     0 if file already existed, 1 if a new file was successfully
@@ -78,6 +81,9 @@ int json_make_empty_file_if_missing(const char* path);
  *             The header must be a valid comment for it to be parsed back.
  *             Valid comments are the same as C and can be single or multi-line
  *             C comments. The header string should end in '\n'
+ *
+ *             Note this also calls sync() to make sure the changes actually
+ *             get flushed to disk to help prevent FS corruption.
  *
  * @param[in]  path    The absolute file path
  * @param[in]  header  The header as a valid comment string ending in '\n'
@@ -105,7 +111,10 @@ cJSON* json_read_file(const char* path);
 /**
  * @brief      writes json data to specified file
  *
- * this overwrites any data already in the file.
+ *             this overwrites any data already in the file.
+ *
+ *             Note this also calls sync() to make sure the changes actually get
+ *             flushed to disk to help prevent FS corruption.
  *
  * @param[in]  path  The absolute file path
  * @param      json  The json object to write
@@ -122,6 +131,9 @@ int json_write_to_file(const char* path, cJSON* json);
  *             The header must be a valid comment for it to be parsed back.
  *             Valid comments are the same as C and can be single or multi-line
  *             C comments. The header string should end in '\n'
+ *
+ *             Note this also calls sync() to make sure the changes actually
+ *             get flushed to disk to help prevent FS corruption.
  *
  * @param[in]  path    The absolute file path
  * @param      obj     The object
