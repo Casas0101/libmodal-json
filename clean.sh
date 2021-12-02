@@ -36,13 +36,17 @@
 sudo rm -rf build/
 sudo rm -rf build32/
 sudo rm -rf build64/
-sudo rm -rf ipk/data/
+sudo rm -rf pkg/data/
 
-sudo rm -rf ipk/control.tar.gz
-sudo rm -rf ipk/data.tar.gz
+sudo rm -rf pkg/control.tar.gz
+sudo rm -rf pkg/data.tar.gz
+sudo rm -rf pkg/IPK
+sudo rm -rf pkg/DEB
 sudo rm -rf *.ipk
 sudo rm -rf *.deb
 sudo rm -rf .bash_history
 
 echo ""
 echo "DONE CLEANING"
+
+

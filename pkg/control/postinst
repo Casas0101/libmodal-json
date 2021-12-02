@@ -7,6 +7,10 @@
 
 set -e
 
+if [ -f "/sbin/ldconfig" ]; then
+    ldconfig
+fi
+
 
 echo ""
 echo "Done installing libmodal_json"
