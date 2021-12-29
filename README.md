@@ -35,11 +35,13 @@ root@silverstone:/home/user#
 * `./build.sh 64`     Builds using the 64-bit (armv8) aarch64-gnu cross-compiler that's in the voxl-cross docker
 * `./build.sh both`   Builds both 32 and 64 cross-compiled binaries. This is what's used to build the VOXL IPK packages
 
+By default it will builds for both arm 32 and 64 if no argument is given.
+
 ```bash
-bash-4.3$ ./build.sh both
+bash-4.3$ ./build.sh
 ```
 
-4) Make an ipk package while still inside the docker.
+4) Make an ipk and deb package while still inside the docker. Optionally provide the "--timestamp" argument to this script to append the current date/time to the version number. This is used for nightly/dev CI builds.
 
 ```bash
 ~/git/libmodal_json$ ./make_package.sh
