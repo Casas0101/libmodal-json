@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.3)
 
+project(libmodal_json)
+
 set(LIBNAME modal_json)
 
 # James' standard list of cmake flags
