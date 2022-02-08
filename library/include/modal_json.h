@@ -359,6 +359,18 @@ cJSON* json_fetch_array_of_objects_and_add_if_missing(cJSON* obj, const char* na
 int json_remove_if_present(cJSON* obj, const char* name);
 
 
+/**
+ * @brief      parse a yaml file into cJSON format. This is NOT a complete
+ * and robust yaml parser, it's just enough to parse the opencv lens calibration
+ * files.
+ *
+ * @param[in]  filename  The filename
+ *
+ * @return     pointer to a new cJSON object containing the parsed data
+ */
+cJSON* json_from_yaml(const char* filename);
+
+
 
 #ifdef __cplusplus
 }

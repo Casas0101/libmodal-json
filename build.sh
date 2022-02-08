@@ -61,6 +61,14 @@ case "$MODE" in
 		make -j$(nproc)
 		cd ../
 		;;
+	native)
+		## multi-arch library, build both 32 and 64 for 820
+		mkdir -p build
+		cd build
+		cmake ${EXTRA_OPTS} ../
+		make -j$(nproc)
+		cd ../
+		;;
 
 	*)
 		print_usage
