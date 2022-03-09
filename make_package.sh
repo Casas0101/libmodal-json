@@ -221,7 +221,7 @@ if $MAKE_DEB; then
 		dts=$(date +"%Y%m%d%H%M")
 		sed -E -i "s/Version.*/&-$dts/" $DEB_DIR/DEBIAN/control
 		VERSION="${VERSION}-${dts}"
-		DEB_NAME=${PACKAGE}_${VERSION}.deb
+		DEB_NAME=${PACKAGE}_${VERSION}_arm64.deb
 		echo "new version with timestamp: $VERSION"
 	fi
 
