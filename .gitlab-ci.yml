@@ -13,7 +13,7 @@ stages:
     - build_cross_qrb5165_dev
     - build_cross_qrb5165_stable
     - nightly_cross_qrb5165_dev
-    - nightly_cross_qrb5165_stable
+    - nightly_cross_qrb5165_staging
     - deploy_cross_qrb5165_dev
     - deploy_cross_qrb5165_stable
     - build_cross_apq8096_dev
