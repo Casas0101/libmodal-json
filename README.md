@@ -1,8 +1,6 @@
 # libmodal_json
 
-
 libmodal_json is an extension of Dave Gamble's excellent cJSON library with the following helper functions to facilitate the most common JSON file operation used at ModalAI for config and calibration files. All the cJSON functions and types are included in this header and library to give the user complete low-level control.
-
 If there isn't a helper function in the header for something you want to do, look through cJSON.h and you will find what you need!
 
 For a tutorial on how to use this library, read through the modal_test_json.c example program.
@@ -10,68 +8,59 @@ For a tutorial on how to use this library, read through the modal_test_json.c ex
 
 ## Build Instructions
 
-1) prerequisite: your own GCC of choice or the voxl-cross docker image
+1) prerequisite: the voxl-cross docker image >= V1.7
 
 Follow the instructions here to build and install the voxl-cross docker image:
 
 https://gitlab.com/voxl-public/voxl-docker
 
 
-2) Launch the voxl-cross docker and make sure this project directory is mounted inside the Docker.
+2) Launch the voxl-cross docker.
 
 ```bash
 ~/git/libmodal_json$ voxl-docker -i voxl-cross
-root@silverstone:/home/user#
-root@silverstone:/home/user# ls
-CHANGELOG       LICENSE    build.sh  conf     install_on_voxl.sh  library          readers
-CMakeLists.txt  README.md  clean.sh  example  ipk                 make_package.sh
-root@silverstone:/home/user#
+voxl-cross:~$
 ```
 
-3) The build script takes one of these 4 options to set the architecture this should build for:
 
-* `./build.sh native` Builds using whatever native gcc lives at /usr/bin/gcc
-* `./build.sh 32`     Builds using the 32-bit (armv7) arm-linux-gnueabi cross-compiler that's in the voxl-cross docker
-* `./build.sh 64`     Builds using the 64-bit (armv8) aarch64-gnu cross-compiler that's in the voxl-cross docker
-* `./build.sh both`   Builds both 32 and 64 cross-compiled binaries. This is what's used to build the VOXL IPK packages
-
-By default it will builds for both arm 32 and 64 if no argument is given.
+3) Build for either `qrb5165` or `apq8096`. CI will pass these arguments to the build script based on the job target. The build script in this template will build a multi-arch package with binaries for both 64 and 32 bit.
 
 ```bash
-bash-4.3$ ./build.sh
+voxl-cross:~$ ./build.sh qrb5165
+OR
+voxl-cross:~$ ./build.sh apq8096
 ```
 
-4) Make an ipk and deb package while still inside the docker. Optionally provide the "--timestamp" argument to this script to append the current date/time to the version number. This is used for nightly/dev CI builds.
+
+4) Make an ipk or deb package while still inside the docker.
 
 ```bash
-~/git/libmodal_json$ ./make_package.sh
-
-Package Name:  libmodal_json
-version Number:  x.x.x
-ar: creating libmodal_json_x.x.x.ipk
-
-DONE
+voxl-cross:~$ ./make_package.sh deb
+OR
+voxl-cross:~$ ./make_package.sh ipk
 ```
 
-This will make a new libmodal_json_x.x.x.ipk file in your working directory. The name and version number came from the ipk/control/control file. If you are updating the package version, edit it there.
+This will make a new package file in your working directory. The name and version number came from the package control file. If you are updating the package version, edit it there.
 
-It will install whatever was built in the previous step based on your chosen compiler. For the "both" option it will install 32 and 64 bit versions of the lib, one copy of the headers, and just the 64-bit example programs.
+Optionally add the --timestamp argument to append the current data and time to the package version number in the debian package. This is done automatically by the CI package builder for development and nightly builds, however you can use it yourself if you like.
 
 
 ## Deploy to VOXL
 
-You can now push the ipk package to the VOXL and install with opkg however you like. To do this over ADB, you may use the included helper script: install_on_voxl.sh. Do this OUTSIDE of docker as your docker image probably doesn't have usb permissions for ADB.
+You can now push the ipk or deb package to VOXL and install with dpkg/opkg however you like. To do this over ADB, you may use the included helper script: deploy_to_voxl.sh. Do this outside of docker as your docker image probably doesn't have usb permissions for ADB.
+
+The deploy_to_voxl.sh script will query VOXL over adb to see if it has dpkg installed. If it does then then .deb package will be pushed an installed. Otherwise the .ipk package will be installed with opkg.
 
 ```bash
-~/git/libmodal_json$ ./install_on_voxl.sh
-pushing libmodal_pipe_x.x.x.ipk to target
-searching for ADB device
-adb device found
-libmodal_json_x.x.x.ipk: 1 file pushed. 2.1 MB/s (51392 bytes in 0.023s)
-Removing package libmodal_json from root...
-Installing libmodal_json (x.x.x) on root.
-Configuring libmodal_json
+(outside of docker)
+libmodal_json$ ./deploy_to_voxl.sh
+```
 
-Done installing libmodal_json
+This deploy script can also push over a network given sshpass is installed and the VOXL uses the default root password.
+
+
+```bash
+(outside of docker)
+libmodal_json$ ./deploy_to_voxl.sh ssh 192.168.1.123
 ```
 

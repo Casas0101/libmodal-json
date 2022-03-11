@@ -2,19 +2,19 @@
 
 ## voxl-cross contains the following toolchains
 ## first two for apq8096, last for qrb5165
-TOOLCHAIN32="/opt/cross_toolchain/arm-gnueabi-4.9.toolchain.cmake"
-TOOLCHAIN64="/opt/cross_toolchain/aarch64-gnu-4.9.toolchain.cmake"
+TOOLCHAIN_APQ8096_32="/opt/cross_toolchain/arm-gnueabi-4.9.toolchain.cmake"
+TOOLCHAIN_APQ8096_64="/opt/cross_toolchain/aarch64-gnu-4.9.toolchain.cmake"
 TOOLCHAIN_QRB5165="/opt/cross_toolchain/aarch64-gnu-7.toolchain.cmake"
 
-# placeholder in case more cmake opts need to be added later
 EXTRA_OPTS=""
 
-# mode variable set by arguments
-MODE=""
+## this list is just for tab-completion
+AVAILABLE_PLATFORMS="qrb5165 apq8096 native"
+
 
 print_usage(){
 	echo ""
-	echo " Build the current project in one of these modes based on build environment."
+	echo " Build the current project based on platform target."
 	echo ""
 	echo " Usage:"
 	echo ""
@@ -31,28 +31,25 @@ print_usage(){
 }
 
 
-
-MODE="$1"
-
-case "$MODE" in
+case "$1" in
 	apq8096)
 		## multi-arch library, build both 32 and 64 for apq8096
 		mkdir -p build32
 		cd build32
-		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN32} ${EXTRA_OPTS} ../
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_APQ8096_32} ${EXTRA_OPTS} ../
 		make -j$(nproc)
 		cd ../
 		mkdir -p build64
 		cd build64
-		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN64} ${EXTRA_OPTS} ../
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_APQ8096_64} ${EXTRA_OPTS} ../
 		make -j$(nproc)
 		cd ../
 		;;
 	qrb5165)
-		## multi-arch library, build both 32 and 64 for apq8096
+		## multi-arch library, build both 32 and 64
 		mkdir -p build32
 		cd build32
-		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN32} ${EXTRA_OPTS} ../
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_APQ8096_32} ${EXTRA_OPTS} ../
 		make -j$(nproc)
 		cd ../
 		mkdir -p build64
@@ -61,8 +58,8 @@ case "$MODE" in
 		make -j$(nproc)
 		cd ../
 		;;
+
 	native)
-		## multi-arch library, build both 32 and 64 for apq8096
 		mkdir -p build
 		cd build
 		cmake ${EXTRA_OPTS} ../
