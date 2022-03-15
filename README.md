@@ -1,6 +1,6 @@
-# libmodal_json
+# libmodal-json
 
-libmodal_json is an extension of Dave Gamble's excellent cJSON library with the following helper functions to facilitate the most common JSON file operation used at ModalAI for config and calibration files. All the cJSON functions and types are included in this header and library to give the user complete low-level control.
+libmodal-json is an extension of Dave Gamble's excellent cJSON library with the following helper functions to facilitate the most common JSON file operation used at ModalAI for config and calibration files. All the cJSON functions and types are included in this header and library to give the user complete low-level control.
 If there isn't a helper function in the header for something you want to do, look through cJSON.h and you will find what you need!
 
 For a tutorial on how to use this library, read through the modal_test_json.c example program.
@@ -18,7 +18,7 @@ https://gitlab.com/voxl-public/voxl-docker
 2) Launch the voxl-cross docker.
 
 ```bash
-~/git/libmodal_json$ voxl-docker -i voxl-cross
+~/git/libmodal-json$ voxl-docker -i voxl-cross
 voxl-cross:~$
 ```
 
@@ -53,7 +53,7 @@ The deploy_to_voxl.sh script will query VOXL over adb to see if it has dpkg inst
 
 ```bash
 (outside of docker)
-libmodal_json$ ./deploy_to_voxl.sh
+libmodal-json$ ./deploy_to_voxl.sh
 ```
 
 This deploy script can also push over a network given sshpass is installed and the VOXL uses the default root password.
@@ -61,6 +61,6 @@ This deploy script can also push over a network given sshpass is installed and t
 
 ```bash
 (outside of docker)
-libmodal_json$ ./deploy_to_voxl.sh ssh 192.168.1.123
+libmodal-json$ ./deploy_to_voxl.sh ssh 192.168.1.123
 ```
 
