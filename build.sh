@@ -5,6 +5,7 @@
 TOOLCHAIN_APQ8096_32="/opt/cross_toolchain/arm-gnueabi-4.9.toolchain.cmake"
 TOOLCHAIN_APQ8096_64="/opt/cross_toolchain/aarch64-gnu-4.9.toolchain.cmake"
 TOOLCHAIN_QRB5165="/opt/cross_toolchain/aarch64-gnu-7.toolchain.cmake"
+TOOLCHAIN_QRB5165_2="/opt/cross_toolchain/aarch64-gnu-9.toolchain.cmake"
 
 EXTRA_OPTS=""
 
@@ -63,20 +64,17 @@ case "$1" in
 		;;
 	qrb5165-2)
 		## multi-arch library, build both 32 and 64
-		#mkdir -p build32
-		#cd build32
-		#cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_APQ8096_32} ${EXTRA_OPTS} ../
-		#make -j$(nproc)
-		#cd ../
-		#mkdir -p build64
-		#cd build64
-		#cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165} ${EXTRA_OPTS} ../
-		#make -j$(nproc)
-		#cd ../
-		echo "insert qrb5165-2 toolchain here"
-		exit 1
+		mkdir -p build32
+		cd build32
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_APQ8096_32} ${EXTRA_OPTS} ../
+		make -j$(nproc)
+		cd ../
+		mkdir -p build64
+		cd build64
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_2} ${EXTRA_OPTS} ../
+		make -j$(nproc)
+		cd ../
 		;;
-
 	native)
 		mkdir -p build
 		cd build
