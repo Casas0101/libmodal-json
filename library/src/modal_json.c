@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright 2022 ModalAI Inc.
+ * Copyright 2025 ModalAI Inc.
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -92,7 +92,11 @@ cJSON* json_read_file(const char* path)
 	}
 	// read data in
 	fseek(fd,0,SEEK_SET);
-	fread(data,1,len,fd);
+	size_t read_bytes = fread(data,1,len,fd);
+	if ((int)read_bytes != len) {
+		fprintf(stderr, "ERROR: expected %d bytes, read %zu\n", len, read_bytes);
+	}
+
 	fclose(fd);
 	// minify to remove comments and stray characters
 	cJSON_Minify(data);

@@ -1,5 +1,3 @@
-cmake_minimum_required(VERSION 3.22)
-
 
 # Build lib from all source files
 file(GLOB all_src_files src/*.c)
