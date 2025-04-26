@@ -71,8 +71,13 @@ check_docker() {
 case "$1" in
 	qrb5165)
 		check_docker "2.7"
-		mkdir -p build
-		cd build
+		mkdir -p build32
+		cd build32
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_APQ8096_32} -DPLATFORM=QRB5165 ${EXTRA_OPTS} ../
+		make -j$(nproc)
+		cd ../
+		mkdir -p build64
+		cd build64
 		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165} -DPLATFORM=QRB5165 ${EXTRA_OPTS} ../
 		make -j$(nproc)
 		cd ../
