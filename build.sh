@@ -1,14 +1,10 @@
 #!/bin/bash
 
-## voxl-cross >=3.3 contains the following cross-compile toolchains
-## GCC 4.9 for APQ8096 32 and 64-bit respectively
-## GCC 7 for QRB5165 1.X system images based on Ubuntu 18.04
-## GCC 9 for QRB5165 2.x system images based on Ubuntu 20.04
-## APQ8096 is now EOL so this example only builds for qrb5165
-TOOLCHAIN_APQ8096_32="/opt/cross_toolchain/arm-gnueabi-4.9.toolchain.cmake"
-TOOLCHAIN_APQ8096_64="/opt/cross_toolchain/aarch64-gnu-4.9.toolchain.cmake"
-TOOLCHAIN_QRB5165="/opt/cross_toolchain/aarch64-gnu-7.toolchain.cmake"
-TOOLCHAIN_QRB5165_2="/opt/cross_toolchain/aarch64-gnu-9.toolchain.cmake"
+# 32 and 64-bit toolchains available in voxl-cross 4
+TOOLCHAIN_QRB5165_1_32="/opt/cross_toolchain/qrb5165_ubun1_18.04_arm32.toolchain.cmake"
+TOOLCHAIN_QRB5165_1_64="/opt/cross_toolchain/qrb5165_ubun1_18.04_aarch64.toolchain.cmake"
+TOOLCHAIN_QRB5165_2_32="/opt/cross_toolchain/qrb5165_ubun2_20.04_arm32.toolchain.cmake"
+TOOLCHAIN_QRB5165_2_64="/opt/cross_toolchain/qrb5165_ubun2_20.04_aarch64.toolchain.cmake"
 
 # placeholder in case more cmake opts need to be added later
 EXTRA_OPTS=""
@@ -69,19 +65,31 @@ check_docker() {
 
 
 case "$1" in
+
 	qrb5165)
-		check_docker "2.7"
-		mkdir -p build
-		cd build
-		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165} -DPLATFORM=QRB5165 ${EXTRA_OPTS} ../
+		check_docker "4.0"
+		mkdir -p build32
+		cd build32
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_1_32} -DPLATFORM=QRB5165 ${EXTRA_OPTS} ../
+		make -j$(nproc)
+		cd ../
+		mkdir -p build64
+		cd build64
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_1_64} -DPLATFORM=QRB5165 ${EXTRA_OPTS} ../
 		make -j$(nproc)
 		cd ../
 		;;
+
 	qrb5165-2)
-		check_docker "3.3"
-		mkdir -p build
-		cd build
-		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_2} -DPLATFORM=QRB5165_2 ${EXTRA_OPTS} ../
+		check_docker "4.0"
+		mkdir -p build32
+		cd build32
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_2_32} -DPLATFORM=QRB5165_2 ${EXTRA_OPTS} ../
+		make -j$(nproc)
+		cd ../
+		mkdir -p build64
+		cd build64
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_2_64} -DPLATFORM=QRB5165_2 ${EXTRA_OPTS} ../
 		make -j$(nproc)
 		cd ../
 		;;
