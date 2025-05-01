@@ -10,7 +10,7 @@ TOOLCHAIN_QRB5165_2_64="/opt/cross_toolchain/qrb5165_ubun2_20.04_aarch64.toolcha
 EXTRA_OPTS=""
 
 ## this list is just for tab-completion
-AVAILABLE_PLATFORMS="qrb5165 qrb5165-2 native"
+AVAILABLE_PLATFORMS="qrb5165 qrb5165-2 native arm32-only arm64-only"
 
 
 print_usage(){
@@ -67,33 +67,51 @@ check_docker() {
 case "$1" in
 
 	qrb5165)
+		## multi-arch library, build both 32 and 64
 		check_docker "4.0"
 		mkdir -p build32
 		cd build32
-		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_1_32} -DPLATFORM=QRB5165 ${EXTRA_OPTS} ../
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_1_32} -DBUILD_EXAMPLES=OFF ${EXTRA_OPTS} ../
 		make -j$(nproc)
 		cd ../
 		mkdir -p build64
 		cd build64
-		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_1_64} -DPLATFORM=QRB5165 ${EXTRA_OPTS} ../
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_1_64} ${EXTRA_OPTS} ../
 		make -j$(nproc)
 		cd ../
 		;;
-
 	qrb5165-2)
+		## multi-arch library, build both 32 and 64
 		check_docker "4.0"
 		mkdir -p build32
 		cd build32
-		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_2_32} -DPLATFORM=QRB5165_2 ${EXTRA_OPTS} ../
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_2_32} -DBUILD_EXAMPLES=OFF ${EXTRA_OPTS} ../
 		make -j$(nproc)
 		cd ../
 		mkdir -p build64
 		cd build64
-		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_2_64} -DPLATFORM=QRB5165_2 ${EXTRA_OPTS} ../
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_2_64} ${EXTRA_OPTS} ../
 		make -j$(nproc)
 		cd ../
 		;;
-
+	arm32-only)
+		## 32-bit only for testing
+		check_docker "4.0"
+		mkdir -p build32
+		cd build32
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_1_32} ${EXTRA_OPTS} ../
+		make -j$(nproc)
+		cd ../
+		;;
+	arm64-only)
+		## 64-bit only for testing
+		check_docker "4.0"
+		mkdir -p build64
+		cd build64
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_1_64} ${EXTRA_OPTS} ../
+		make -j$(nproc)
+		cd ../
+		;;
 	native)
 		mkdir -p build
 		cd build
