@@ -40,11 +40,6 @@ else()
 	set(LIB_INSTALL_DIR /usr/lib)
 endif()
 
-# # ignore some warnings when building 32-bit applications for VOXL 2
-# if(CMAKE_SYSTEM_PROCESSOR MATCHES "arm")
-# 	string(REPLACE "-Wmissing-declarations" "" CMAKE_C_FLAGS "${CMAKE_C_FLAGS}")
-# endif()
-
 
 # add targets from subdirectories
 add_subdirectory(library)
