@@ -5,9 +5,10 @@ TOOLCHAIN_QRB5165_1_32="/opt/cross_toolchain/qrb5165_ubun1_18.04_arm32.toolchain
 TOOLCHAIN_QRB5165_1_64="/opt/cross_toolchain/qrb5165_ubun1_18.04_aarch64.toolchain.cmake"
 TOOLCHAIN_QRB5165_2_32="/opt/cross_toolchain/qrb5165_ubun2_20.04_arm32.toolchain.cmake"
 TOOLCHAIN_QRB5165_2_64="/opt/cross_toolchain/qrb5165_ubun2_20.04_aarch64.toolchain.cmake"
+TOOLCHAIN_QCS6490="/opt/cross_toolchain/qcs6490_ubun_24.04_aarch64.toolchain.cmake"
 
 ## this list is just for tab-completion
-AVAILABLE_PLATFORMS="qrb5165 qrb5165-2 native arm32-only arm64-only"
+AVAILABLE_PLATFORMS="qrb5165 qrb5165-2 qcs6490 native arm32-only arm64-only"
 
 
 print_usage(){
@@ -21,6 +22,9 @@ print_usage(){
 	echo ""
 	echo "  ./build.sh qrb5165-2"
 	echo "        Build 64-bit binaries for qrb5165 2.X system images"
+	echo ""
+	echo "  ./build.sh qcs6490"
+	echo "        Build 64-bit binaries for qcs6490 system images"
 	echo ""
 	echo "  ./build.sh native"
 	echo "        Build with the native gcc/g++ compilers for testing code"
@@ -88,6 +92,13 @@ case "$1" in
 		mkdir -p build64
 		cd build64
 		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QRB5165_2_64} ../
+		make -j$(nproc)
+		cd ../
+		;;
+	qcs6490)
+		mkdir -p build64
+		cd build64
+		cmake -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_QCS6490} ${EXTRA_OPTS} ../
 		make -j$(nproc)
 		cd ../
 		;;
