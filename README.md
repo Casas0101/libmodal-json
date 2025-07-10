@@ -6,6 +6,10 @@ If there isn't a helper function in the header for something you want to do, loo
 For a tutorial on how to use this library, read through the modal_test_json.c example program.
 
 
+## Build dependencies
+
+none!
+
 ## Build Environment
 
 This project builds in the voxl-cross docker image
