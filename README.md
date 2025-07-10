@@ -61,6 +61,12 @@ This will make a new .deb package file in your working directory. The name and v
 Optionally add the --timestamp argument to append the current data and time to the package version number in the debian package. This is done automatically by the CI package builder for development and nightly builds, however you can use it yourself if you like.
 
 
+## Run Linter Check (optional)
+
+```bash
+voxl-cross(4.3):~$ voxl-cross-linter
+```
+
 ## Deploy to VOXL
 
 You can now push the deb package to VOXL and install with dpkg however you like. To do this over ADB, you may use the included helper script: deploy_to_voxl.sh. Do this outside of docker as your docker image probably doesn't have usb permissions for ADB.
