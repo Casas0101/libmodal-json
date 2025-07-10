@@ -6,9 +6,6 @@ If there isn't a helper function in the header for something you want to do, loo
 For a tutorial on how to use this library, read through the modal_test_json.c example program.
 
 
-## Build dependencies
-
-
 ## Build Environment
 
 This project builds in the voxl-cross docker image
@@ -23,7 +20,7 @@ https://gitlab.com/voxl-public/voxl-docker
 
 ```bash
 ~/git/libmodal-json$ voxl-docker -i voxl-cross
-voxl-cross(3.3):~$
+voxl-cross(4.3):~$
 ```
 
 2) Install dependencies inside the docker. You must specify both the hardware platform and binary repo section to pull from. CI will use the `dev` binary repo for `dev` branch jobs, otherwise it will select the correct target SDK-release based on tags. When building yourself, you must decide what your intended target is, usually `dev`
@@ -33,9 +30,9 @@ You must also specify if you are building for a 1.X VOXL 2 system image (Ubtuntu
 
 
 ```bash
-voxl-cross(3.3):~$ ./install_build_deps.sh qrb5165 dev
+voxl-cross(4.3):~$ ./install_build_deps.sh qrb5165 dev
 OR
-voxl-cross(3.3):~$ ./install_build_deps.sh qrb5165-2 dev
+voxl-cross(4.3):~$ ./install_build_deps.sh qrb5165-2 dev
 ```
 
 
@@ -43,16 +40,16 @@ voxl-cross(3.3):~$ ./install_build_deps.sh qrb5165-2 dev
 
 
 ```bash
-voxl-cross(3.3):~$ ./build.sh qrb5165
+voxl-cross(4.3):~$ ./build.sh qrb5165
 OR
-voxl-cross(3.3):~$ ./build.sh qrb5165-2
+voxl-cross(4.3):~$ ./build.sh qrb5165-2
 ```
 
 
 4) Make a deb package while still inside the docker.
 
 ```bash
-voxl-cross(3.3):~$ ./make_package.sh
+voxl-cross(4.3):~$ ./make_package.sh
 ```
 
 This will make a new .deb package file in your working directory. The name and version number came from the package control file. If you are updating the package version, edit it there.
